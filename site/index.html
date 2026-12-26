@@ -15,7 +15,7 @@
 .hero{background:#1b56a5;color:#fff}
 .hero .in{padding:clamp(24px,4vw,48px) max(5vw,16px) 26px;max-width:1300px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px 48px;align-items:end}
 .hero h1{margin:0}.hero p{margin:0 0 14px;font-size:18px}
-.get{display:flex;flex-wrap:wrap;gap:10px}
+.get{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .get code{background:#0f1b31;padding:12px 16px;font-size:15px}
 .get a{background:#f4b42c;color:#14213a;font-weight:600;text-decoration:none;padding:10px 18px}
 .hero svg{display:block;width:100%;height:clamp(270px,40vw,500px)}
@@ -72,7 +72,19 @@
 @media(max-width:820px){.first .in{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band first"><div class="in">
-<div><h2>A working app in eight lines of code</h2>
+<div><h2>Start a whole project with one command</h2>
+<p><code>gatelet new</code> creates the folders and files, and <code>gatelet run</code> starts the app on port 8000.</p>
+<ul class="try"><li><b>app/routes.py</b>Every URL in one place.</li><li><b>app/models, views, controllers</b>Data, HTML pages, and the code that connects them.</li><li><b>.env</b>Your settings.</li></ul></div>
+<pre><code>pip install gatelet
+gatelet new myapp
+cd myapp
+gatelet run
+
+Running on http://127.0.0.1:8000</code></pre>
+</div></section>
+
+<section class="band first" style="padding-top:0"><div class="in">
+<div><h2>Or write an app in eight lines of code</h2>
 <p>Save it as <code>main.py</code>, run <code>gatelet run</code>, then open these on port 8000.</p>
 <ul class="try"><li><b>/hello/World?times=2</b>A JSON reply, with <code>times</code> already an <code>int</code>.</li><li><b>/hello/World?times=abc</b>Status 422. Your function never runs.</li></ul></div>
 <pre><code>from gatelet import App

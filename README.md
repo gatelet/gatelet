@@ -2,13 +2,15 @@
 
 A small Python web framework. The core needs only Python 3.9 or newer, with no other packages.
 
-> **Early version (0.1.x).** Good for learning, prototypes and internal tools. Request bodies, login and middleware are not built in yet, so it is not ready for a public production site.
+> **Early version (0.2.x).** Good for learning, prototypes and internal tools. Request bodies, login and middleware are not built in yet, so it is not ready for a public production site.
 
 ## Install
 
 ```bash
 pip install gatelet
 ```
+
+If you have an older version, run `pip install --upgrade gatelet`. The `gatelet` command needs 0.2.0 or newer.
 
 ## Start a project
 
@@ -45,6 +47,7 @@ Try `?times=abc` too. Gatelet replies with status 422 and `{"errors": {"times": 
 
 ## What it does
 
+- `gatelet new` creates a project and `gatelet run` starts it
 - Routes with typed values from the URL
 - `async def` functions on the event loop, and normal `def` functions in threads
 - WebSockets
