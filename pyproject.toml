@@ -20,9 +20,9 @@ classifiers = [
 dependencies = []   # the core needs only Python
 
 [project.urls]
-Homepage = "https://naveenkumardps.github.io/gatelet/"
-Source = "https://github.com/naveenkumardps/gatelet"
-Changelog = "https://github.com/naveenkumardps/gatelet/blob/main/CHANGELOG.md"
+Homepage = "https://gatelet.github.io/"
+Source = "https://github.com/gatelet/gatelet"
+Changelog = "https://github.com/gatelet/gatelet/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 postgres = ["psycopg[binary]"]

@@ -65,7 +65,7 @@ The test suite covers routing, the built-in server, WebSockets, views, settings,
 
 ## Learn more
 
-Read the [full guide](https://github.com/naveenkumardps/gatelet/blob/main/docs/guide.md). To work on Gatelet itself, read [CONTRIBUTING.md](https://github.com/naveenkumardps/gatelet/blob/main/CONTRIBUTING.md).
+Read the [full guide](https://gatelet.github.io/docs.html). To work on Gatelet itself, read [CONTRIBUTING.md](https://github.com/gatelet/gatelet/blob/main/CONTRIBUTING.md).
 
 ## Licence
 

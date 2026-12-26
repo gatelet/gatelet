@@ -3,7 +3,7 @@
 ## Set up
 
 ```bash
-git clone https://github.com/naveenkumardps/gatelet.git
+git clone https://github.com/gatelet/gatelet.git
 cd gatelet
 python -m venv .venv
 .venv\Scripts\activate          # Windows
@@ -42,10 +42,12 @@ pip install markdown
 python site/build.py            # writes site/build/
 ```
 
+The live site is published by [gatelet.github.io](https://github.com/gatelet/gatelet.github.io), which rebuilds it from this repository every day. To update it sooner, run its **Website** workflow.
+
 ## Release (maintainer)
 
 1. Change `version` in `pyproject.toml` and add an entry to `CHANGELOG.md`.
 2. Commit and push.
 3. Push a tag that matches the version, such as `git tag v0.1.1` and `git push origin v0.1.1`.
 
-GitHub then runs the tests, publishes to PyPI and updates the website. A version can be published only once.
+GitHub then runs the tests and publishes to PyPI. A version can be published only once.
