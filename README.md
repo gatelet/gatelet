@@ -1,0 +1,72 @@
+# Gatelet
+
+A small Python web framework. The core needs only Python 3.9 or newer, with no other packages.
+
+> **Early version (0.1.x).** Good for learning, prototypes and internal tools. Request bodies, login and middleware are not built in yet, so it is not ready for a public production site.
+
+## Install
+
+```bash
+pip install gatelet
+```
+
+## Your first app
+
+Save this as `main.py`:
+
+```python
+from gatelet import App
+
+app = App()
+
+
+@app.get("/hello/{name}")
+def hello(name: str, times: int = 1):
+    return {"message": f"Hello {name}! " * min(times, 100)}
+
+
+if __name__ == "__main__":
+    app.run()
+```
+
+Run `python main.py`, then open <http://127.0.0.1:8000/hello/World?times=2>.
+
+Try `?times=abc` too. Gatelet replies with status 422 and `{"errors": {"times": "must be int"}}`, and your function is never called.
+
+## What it does
+
+- Routes with typed values from the URL
+- `async def` functions on the event loop, and normal `def` functions in threads
+- WebSockets
+- HTML pages with escaped values
+- One `connect()` for SQLite, PostgreSQL, MySQL, SQL Server, MongoDB and Redis
+- Settings from `.env`, AWS Secrets Manager or Azure Key Vault
+- One log file per day, switched on from `.env`
+
+## Optional packages
+
+Install only what you use:
+
+```bash
+pip install "gatelet[postgres]"
+pip install "gatelet[mysql,redis,aws]"
+pip install "gatelet[all]"
+```
+
+Available: `postgres`, `mysql`, `mssql`, `mongodb`, `redis`, `aws`, `azure`, `server`, `all`.
+
+## Not built in yet
+
+JSON and form request bodies, middleware, login, CORS, static files, custom status codes and headers, and automatic API docs.
+
+## What has been tested
+
+The test suite covers routing, the built-in server, WebSockets, views, settings, logs and SQLite. PostgreSQL, MariaDB and Redis were checked by hand. SQL Server, MongoDB and real AWS or Azure accounts have not been tested.
+
+## Learn more
+
+Read the [full guide](https://github.com/naveenkumardps/gatelet/blob/main/docs/guide.md). To work on Gatelet itself, read [CONTRIBUTING.md](https://github.com/naveenkumardps/gatelet/blob/main/CONTRIBUTING.md).
+
+## Licence
+
+MIT

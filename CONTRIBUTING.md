@@ -1,0 +1,51 @@
+# Work on Gatelet
+
+## Set up
+
+```bash
+git clone https://github.com/naveenkumardps/gatelet.git
+cd gatelet
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+source .venv/bin/activate       # macOS and Linux
+pip install -e .
+python -m unittest              # run the tests
+python main.py                  # run the sample app
+```
+
+## Find your way around
+
+| File | Job |
+|---|---|
+| `gatelet/app.py` | Routes, requests and replies |
+| `gatelet/params.py` | Converts URL text to typed values |
+| `gatelet/server.py` | Development server |
+| `gatelet/websocket.py` | WebSocket protocol |
+| `gatelet/db.py` | Database connections |
+| `gatelet/env.py`, `secrets.py` | Settings and cloud secrets |
+| `gatelet/logs.py` | Daily log files |
+| `gatelet/views.py` | HTML pages |
+
+## Rules
+
+1. The core uses only the Python standard library. Drivers stay optional.
+2. Keep the code short and easy to read.
+3. Every change comes with a test in `tests/`.
+4. Update `docs/guide.md` and `CHANGELOG.md` when behaviour changes.
+
+## Website
+
+The guide page is made from `docs/guide.md`:
+
+```bash
+pip install markdown
+python site/build.py            # writes site/build/
+```
+
+## Release (maintainer)
+
+1. Change `version` in `pyproject.toml` and add an entry to `CHANGELOG.md`.
+2. Commit and push.
+3. Push a tag that matches the version, such as `git tag v0.1.1` and `git push origin v0.1.1`.
+
+GitHub then runs the tests, publishes to PyPI and updates the website. A version can be published only once.

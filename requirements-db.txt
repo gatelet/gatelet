@@ -1,0 +1,6 @@
+# Install only the line you need. SQLite needs nothing.
+# psycopg[binary]   # PostgreSQL
+# pymysql           # MySQL, MariaDB
+# pyodbc            # SQL Server (also needs Microsoft's ODBC Driver 18)
+# pymongo           # MongoDB
+# redis             # Redis
