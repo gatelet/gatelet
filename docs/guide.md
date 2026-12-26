@@ -62,7 +62,7 @@ Names in `{braces}` come from the path. Other parameters come from the query str
 - A parameter with a default value is optional.
 - A missing or wrong value gets a 422 reply that names the problem.
 - Routes are checked in the order you add them, and the first match is used.
-- `app.post()` works the same way, but it cannot read a request body yet.
+- `app.post()` also reads values from a JSON object or an HTML form in the body. Each value must be a `str`, `int`, `float` or `bool`; lists and nested objects are not supported yet.
 
 Return a dict, list, string or number and Gatelet sends it as JSON.
 
@@ -118,7 +118,7 @@ async def echo(ws, name: str):
 
 The function must be `async def`, with `ws` first. The loop ends when the visitor leaves. You can also call `await ws.receive()`, which returns `None` once the socket is closed, and `await ws.close()`.
 
-A browser page on a different address is refused. The built-in server accepts messages up to 1 MB. There is no login check, so add your own before you expose a socket.
+A browser page on a different address is refused. The built-in server accepts messages up to 1 MB. `login=True` does not work here yet, so check the visitor yourself before you expose a socket.
 
 ## HTML pages
 
@@ -131,7 +131,72 @@ def page(name: str):
     return render("page.html", name=name)
 ```
 
-In `page.html`, write `$name` where the value goes. Values are escaped, so typed HTML is shown as text and does not run. Do not place values inside `<script>` tags. Write `$$` for a dollar sign. Templates have no loops or conditions yet.
+In `page.html`, write `$name` where the value goes. Write `$$` for a dollar sign.
+
+Gatelet protects these pages from XSS, where a visitor types code to attack other visitors:
+
+- Typed HTML is shown as text and does not run.
+- A link value such as `javascript:...` becomes `#`.
+- Values are refused with an error inside `<script>`, `<style>`, comments, `onclick` and `style`, and in attributes without quotes.
+- Only `<script>` tags written in your template can run. `onclick="..."` does not run, so use `addEventListener` in a script.
+
+To use a value in a script, put it in a `data-` attribute first:
+
+```html
+<div id="user" data-name="$name"></div>
+<script>
+  const name = document.getElementById("user").dataset.name;
+</script>
+```
+ Templates have no loops or conditions yet.
+
+## Login
+
+Save a password hash, never the password. Then give the user a signed token when they log in:
+
+```python
+from gatelet import App, check_password, hash_password, make_token
+from gatelet.db import connect
+
+app = App()
+db = connect("sqlite:///app.db")
+db.execute("CREATE TABLE IF NOT EXISTS users (name TEXT PRIMARY KEY, password TEXT)")
+
+
+@app.post("/signup")
+def signup(name: str, password: str):
+    if db.one("SELECT name FROM users WHERE name = ?", [name]):
+        return {"error": "This name is taken"}
+    db.execute("INSERT INTO users VALUES (?, ?)", [name, hash_password(password)])
+    return {"added": name}
+
+
+@app.post("/login")
+def login(name: str, password: str):
+    row = db.one("SELECT password FROM users WHERE name = ?", [name])
+    if not check_password(password, row and row["password"]):
+        return {"error": "Wrong name or password"}
+    return {"token": make_token(name, minutes=60)}
+
+
+@app.get("/me", login=True)
+def me(user: str):
+    return {"user": user}
+```
+
+- `login=True` refuses anyone without a valid token, with status 401. The `user` parameter comes from the token, never from the URL.
+- Send the token in a header: `Authorization: Bearer <token>`. In Swagger, click **Authorize** and paste it.
+- Tokens need `SECRET_KEY` in `.env`. `gatelet new` makes one for you. For an older project, run `python -c "import secrets; print(secrets.token_hex(32))"` and add the result.
+- Send passwords in the body, not in the URL, and use HTTPS outside your own computer.
+- A token works until it expires. Changing `SECRET_KEY` logs everyone out.
+- WebSockets have no `login=True` yet, and Gatelet does not limit how often someone can guess a password.
+
+| Job | Algorithm |
+|---|---|
+| Passwords | scrypt with a random salt for each password |
+| Tokens | JWT signed with HMAC-SHA256 (HS256) |
+
+Both come with Python. Do not write your own algorithm, because small mistakes make it easy to break.
 
 ## Databases
 
@@ -178,6 +243,7 @@ Gatelet reads a `.env` file from the folder you run it in. Read any value with `
 | `HOST` | `127.0.0.1` | Address of the built-in server |
 | `PORT` | `8000` | Port of the built-in server |
 | `ALLOWED_HOSTS` | local names | Names the app answers to, such as `shop.example.com` |
+| `SECRET_KEY` | none | Signs login tokens; 32 characters or more |
 | `THREADS` | `20` | Threads for normal functions |
 | `DATABASE_URL` | none | Whole database URL; replaces all `DB_` values |
 | `DB_TYPE` | none | `sqlite`, `postgresql`, `mysql`, `mssql`, `mongodb` or `redis` |
@@ -246,14 +312,14 @@ Gatelet does these for you:
 - An app on `127.0.0.1` answers only to `localhost` and `127.0.0.1`. If you use a tunnel such as ngrok, add its name to `ALLOWED_HOSTS` in `.env`.
 - POST requests and WebSockets from pages on other websites are refused. Programs such as `curl`, Postman and other servers still work.
 - Other websites cannot show your app inside a frame.
-- Values in HTML pages are escaped, and values passed with `?` cannot change your SQL.
+- Values in HTML pages cannot run as code, and values passed with `?` cannot change your SQL.
 
 You need to do these:
 
-- Add your own login check. Gatelet has none, so anyone who can open the app can use every API.
+- Add `login=True` to every API that is not for everyone. Without it, anyone who can open the app can use that API.
+- Keep `SECRET_KEY` private. Anyone who has it can log in as any user.
 - If you set `HOST=0.0.0.0`, everyone on your network can open the app. Set `ALLOWED_HOSTS` as well.
 - Never use a value from the URL directly as a file name. It can contain `..` and reach other folders.
-- Never put a value in a link's `href` unless you check that it starts with `https://` or `/`.
 
 ## Run it on a server
 
@@ -266,7 +332,7 @@ uvicorn main:app --host 127.0.0.1 --port 8000
 
 Uvicorn keeps its own access log, which includes query strings. Turn it off with `--no-access-log`.
 
-Gatelet has no login, CORS or request limits yet. Do not put it on the public internet without a proxy in front that handles HTTPS and access.
+Gatelet has no CORS or request limits yet. Do not put it on the public internet without a proxy in front that handles HTTPS and access.
 
 ## Problems and fixes
 
@@ -276,6 +342,8 @@ Gatelet has no login, CORS or request limits yet. Do not put it on the public in
 - **A change in `.env` has no effect**: check that the same name is not set as a system variable.
 - **403 Unknown host**: add the name you use in the browser to `ALLOWED_HOSTS` in `.env`.
 - **403 Refused: sent by another website**: the page that sent the request has a different address or port. Serve it from the same address, or send the request through your page's own server.
+- **Login needs SECRET_KEY**: add it to `.env`, as shown in the Login section.
+- **A script on a page does not run**: move code out of `onclick="..."` and into a `<script>` in the template.
 - **405 Method not allowed**: the path exists, but for the other method.
 - **The app is not on port 8000**: another program uses it, often an earlier `gatelet run`. Open the address in the terminal, or stop the other program.
 - **A new `HOST` or `PORT` in `.env` has no effect**: stop the app with Ctrl+C and run it again.

@@ -8,6 +8,8 @@ import time
 from http import HTTPStatus
 from urllib.parse import parse_qsl
 
+from .auth import secret_key, user_from
+from .body import MAX_BODY, BadBody, read_body
 from .logs import logger
 from .openapi import docs_page, openapi
 from .params import CONVERTERS, read_params
@@ -34,44 +36,56 @@ class App:
     # Browsers must not guess the content type, or show the app inside another website.
     safety_headers = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "SAMEORIGIN"}
 
-    def __init__(self, title="Gatelet app", version="1.0.0", docs=True):
-        """docs=False turns off /docs and /openapi.json."""
-        self.title, self.version, self.docs = title, version, docs
-        self.routes = []  # (method, path, function, parameters)
+    def __init__(self, title="Gatelet app", version="1.0.0", docs=True, csp=True):
+        """docs=False turns off /docs and /openapi.json.
+
+        csp=False lets HTML pages run code in attributes, such as onclick="...".
+        """
+        self.title, self.version, self.docs, self.csp = title, version, docs, csp
+        self.routes = []  # (method, path, function, parameters, needs login)
         self.patterns = {}  # path: regular expression
         self.hosts = allowed_hosts()
 
-    def get(self, path):
-        return self.route(path, "GET")
+    def get(self, path, login=False):
+        return self.route(path, "GET", login)
 
-    def post(self, path):
-        return self.route(path, "POST")
+    def post(self, path, login=False):
+        return self.route(path, "POST", login)
 
     def websocket(self, path):
         return self.route(path, "WEBSOCKET")
 
-    def route(self, path, method):
-        """Decorator that connects a URL to your function."""
+    def route(self, path, method, login=False):
+        """Decorator that connects a URL to your function.
+
+        With login=True a valid token is needed, and a parameter named "user"
+        gets the user from that token.
+        """
+        if login:
+            secret_key()  # stop now if it is missing, not at the first request
+
         def decorator(func):
             params = inspect.signature(func).parameters
             if method == "WEBSOCKET":
                 if not inspect.iscoroutinefunction(func) or not params:
                     raise TypeError(f"{func.__name__}: use 'async def' with 'ws' first")
                 params = dict(list(params.items())[1:])  # skip ws
+            if login:  # never take the user from the URL or the body
+                params = {name: p for name, p in params.items() if name != "user"}
             for p in params.values():
                 if p.annotation is not p.empty and p.annotation not in CONVERTERS:
                     raise TypeError(f"{func.__name__}: '{p.name}' must be str, int, float or bool")
-            self.routes.append((method, path, func, params))
+            self.routes.append((method, path, func, params, login))
             self.patterns[path] = to_pattern(path)
             return func
 
         return decorator
 
-    async def handle(self, method, path, query):
+    async def handle(self, method, path, query, headers, body):
         """Return (status, data) for one request."""
         status, message = 404, "Not found"
 
-        for route_method, route_path, func, params in self.routes:
+        for route_method, route_path, func, params, login in self.routes:
             match = self.patterns[route_path].fullmatch(path)
             if not match or route_method == "WEBSOCKET":
                 continue
@@ -79,8 +93,16 @@ class App:
                 status, message = 405, "Method not allowed"
                 continue
 
-            raw = {**dict(parse_qsl(query, keep_blank_values=True)), **match.groupdict()}
+            user = user_from(headers) if login else None
+            if login and user is None:
+                return 401, {"error": "Log in first"}
+            raw = dict(parse_qsl(query, keep_blank_values=True))
+            if method != "GET":
+                raw.update(read_body(headers, body))
+            raw.update(match.groupdict())
             args, errors = read_params(params, raw)
+            if login and "user" in inspect.signature(func).parameters:
+                args["user"] = user
             if errors:
                 return 422, {"errors": errors}
             if inspect.iscoroutinefunction(func):
@@ -99,7 +121,7 @@ class App:
         if not is_known_host(headers, self.hosts) or not is_own_page(headers):
             return 403, None, None
 
-        for method, route_path, func, params in self.routes:
+        for method, route_path, func, params, _ in self.routes:
             match = self.patterns[route_path].fullmatch(path)
             if match and method == "WEBSOCKET":
                 raw = {**dict(parse_qsl(query, keep_blank_values=True)), **match.groupdict()}
@@ -154,16 +176,19 @@ class App:
 
         await self.run_websocket(func, WebSocket(ws_receive, ws_send, ws_close), args)
 
-    async def respond(self, method, path, query, headers={}):
-        """Return (status, content type, bytes) and log the request."""
+    async def respond(self, method, path, query, headers={}, body=b""):
+        """Return (status, headers, bytes) and log the request."""
         start = time.perf_counter()
-        status, content_type, body = await self.build_response(method, path, query, headers)
+        status, reply_headers, reply = await self.build_response(
+            method, path, query, headers, body
+        )
         # The query string is not logged: it can hold passwords or tokens.
         ms = (time.perf_counter() - start) * 1000
         logger.info("%s %r %s %.1fms", method, path, status, ms)
-        return status, content_type, body
+        reply_headers["Content-Length"] = str(len(reply))
+        return status, {**reply_headers, **self.safety_headers}, reply
 
-    async def build_response(self, method, path, query, headers):
+    async def build_response(self, method, path, query, headers, body):
         """A crash becomes a 500."""
         try:
             if not is_known_host(headers, self.hosts):
@@ -171,13 +196,22 @@ class App:
             elif method not in ("GET", "HEAD", "OPTIONS") and not is_own_page(headers):
                 status, data = 403, {"error": "Refused: sent by another website"}
             else:
-                status, data = await self.handle(method, path, query)
+                status, data = await self.handle(method, path, query, headers, body)
             if isinstance(data, Html):
-                return status, "text/html; charset=utf-8", data.encode()
-            return status, "application/json", json.dumps(data, default=str).encode()
+                reply_headers = {"Content-Type": "text/html; charset=utf-8"}
+                if self.csp and data.nonce:
+                    reply_headers["Content-Security-Policy"] = data.policy
+                return status, reply_headers, data.encode()
+            reply_headers = {"Content-Type": "application/json"}
+            if status == 401:
+                reply_headers["WWW-Authenticate"] = "Bearer"
+            return status, reply_headers, json.dumps(data, default=str).encode()
+        except BadBody as error:
+            reply = json.dumps({"error": str(error)}).encode()
+            return 400, {"Content-Type": "application/json"}, reply
         except Exception:
             logger.exception("Error while handling %s %r", method, path)
-            return 500, "application/json", b'{"error": "Internal server error"}'
+            return 500, {"Content-Type": "application/json"}, b'{"error": "Internal server error"}'
 
     async def __call__(self, scope, receive, send):
         """The standard async interface (ASGI), for production servers."""
@@ -186,17 +220,24 @@ class App:
         if scope["type"] != "http":
             raise NotImplementedError("unsupported request type")
 
-        status, content_type, body = await self.respond(
-            scope["method"], scope["path"], scope["query_string"].decode("latin-1"),
-            read_headers(scope),
-        )
-        headers = [
-            (b"content-type", content_type.encode()),
-            (b"content-length", str(len(body)).encode()),
-        ]
-        headers += [(k.lower().encode(), v.encode()) for k, v in self.safety_headers.items()]
+        body = bytearray()
+        while True:
+            event = await receive()
+            if event["type"] == "http.disconnect":
+                return
+            body += event.get("body", b"")
+            if len(body) > MAX_BODY or not event.get("more_body"):
+                break
+        if len(body) > MAX_BODY:
+            status, headers, reply = 413, {}, b""
+        else:
+            status, headers, reply = await self.respond(
+                scope["method"], scope["path"], scope["query_string"].decode("latin-1"),
+                read_headers(scope), bytes(body),
+            )
+        headers = [(name.lower().encode(), value.encode()) for name, value in headers.items()]
         await send({"type": "http.response.start", "status": status, "headers": headers})
-        await send({"type": "http.response.body", "body": body})
+        await send({"type": "http.response.body", "body": reply})
 
     def run(self, host=None, port=None, threads=None):
         """Settings not given here come from HOST, PORT and THREADS."""

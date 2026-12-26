@@ -8,16 +8,16 @@ from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 from urllib.parse import unquote, urlsplit
 
+from .body import MAX_BODY
 from .logs import logger
 from .websocket import Connection, WebSocket, accept_key
 
-MAX_BODY = 1_000_000  # bytes
 TIMEOUT = 10  # seconds to receive a request
 PORT_TRIES = 20
 
 
 async def read_request(reader):
-    """Read one request and return (method, path, query, headers)."""
+    """Read one request and return (method, path, query, headers, body)."""
     head = await reader.readuntil(b"\r\n\r\n")
     request_line, *header_lines = head.decode("latin-1").split("\r\n")
     method, target, _version = request_line.split(" ")
@@ -32,10 +32,10 @@ async def read_request(reader):
     length = int(headers.get("content-length", 0))
     if not 0 <= length <= MAX_BODY:
         raise ValueError("bad body size")
-    await reader.readexactly(length)  # not used yet
+    body = await reader.readexactly(length)
 
     url = urlsplit(target)
-    return method, unquote(url.path), url.query, headers
+    return method, unquote(url.path), url.query, headers, body
 
 
 def is_websocket(method, headers):
@@ -74,24 +74,23 @@ async def handle_websocket(app, reader, writer, path, query, headers):
 async def handle_client(app, reader, writer):
     try:
         try:
-            method, path, query, headers = await asyncio.wait_for(read_request(reader), TIMEOUT)
+            request = await asyncio.wait_for(read_request(reader), TIMEOUT)
         except (ValueError, asyncio.IncompleteReadError,
                 asyncio.LimitOverrunError, asyncio.TimeoutError):
-            status, content_type = 400, "application/json"
-            body = b'{"error": "Bad request"}'
+            reply = b'{"error": "Bad request"}'
+            status, reply_headers = 400, {
+                "Content-Type": "application/json", "Content-Length": str(len(reply)),
+            }
         else:
+            method, path, query, headers, body = request
             if is_websocket(method, headers):
                 return await handle_websocket(app, reader, writer, path, query, headers)
-            status, content_type, body = await app.respond(method, path, query, headers)
+            status, reply_headers, reply = await app.respond(method, path, query, headers, body)
 
-        head = (
-            f"HTTP/1.1 {status} {HTTPStatus(status).phrase}\r\n"
-            f"Content-Type: {content_type}\r\n"
-            f"Content-Length: {len(body)}\r\n"
-            + "".join(f"{name}: {value}\r\n" for name, value in app.safety_headers.items())
-            + "Connection: close\r\n\r\n"
-        )
-        writer.write(head.encode() + body)
+        lines = [f"HTTP/1.1 {status} {HTTPStatus(status).phrase}"]
+        lines += [f"{name}: {value}" for name, value in reply_headers.items()]
+        head = "\r\n".join([*lines, "Connection: close", "", ""])
+        writer.write(head.encode() + reply)
         await writer.drain()
     except ConnectionError:
         pass  # the client went away

@@ -112,7 +112,8 @@ if __name__ == "__main__":
 <div><dt>Async and threads</dt><dd>Use <code>async def</code> or a normal <code>def</code>. Blocking functions run in threads, so they don't hold up other requests.</dd></div>
 <div><dt>Swagger API docs</dt><dd>Every API is listed at <code>/docs</code>, ready to try. New ones appear when you save.</dd></div>
 <div><dt>WebSockets</dt><dd>Read messages with a simple <code>async for</code> loop. Pages from other websites are refused.</dd></div>
-<div><dt>HTML pages</dt><dd>Fill a template with values. They are escaped for you.</dd></div>
+<div><dt>HTML pages</dt><dd>Fill a template with values. Typed code is shown as text and never runs.</dd></div>
+<div><dt>Login</dt><dd>Passwords hashed with scrypt, and signed tokens. Add <code>login=True</code> to protect an API.</dd></div>
 <div><dt>Databases</dt><dd>One <code>connect()</code> for SQLite, PostgreSQL, MySQL, SQL Server, MongoDB and Redis.</dd></div>
 <div><dt>Settings and secrets</dt><dd>Read from <code>.env</code>, AWS Secrets Manager or Azure Key Vault.</dd></div>
 <div><dt>Daily logs</dt><dd>One file per day, switched on with one setting.</dd></div>
@@ -124,7 +125,7 @@ if __name__ == "__main__":
 </style>
 <section class="band now"><div class="in">
 <div><h2>Good for today</h2><p>Gatelet is an early version. It suits learning how a framework works, prototypes and internal tools.</p><p>Database and cloud drivers are optional, so you install only the ones you use.</p></div>
-<div><h2>Not built in yet</h2><ul><li>JSON and form request bodies</li><li>Login, middleware and CORS</li><li>Static files and custom reply headers</li></ul><p style="margin-top:1em">For a public production site, wait for these.</p></div>
+<div><h2>Not built in yet</h2><ul><li>Nested JSON and file uploads</li><li>Middleware and CORS</li><li>Request limits</li><li>Static files and custom reply headers</li></ul><p style="margin-top:1em">For a public production site, wait for these.</p></div>
 </div></section>
 
 <footer><div class="in"><p>Gatelet is free to use under the MIT licence. <a href="docs.html">Read the guide</a></p></div></footer>

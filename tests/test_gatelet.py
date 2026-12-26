@@ -16,14 +16,20 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from gatelet import App, load_env, render
-from gatelet import cli, secrets
+from gatelet import App, check_password, hash_password, load_env, make_token, render
+from gatelet import auth, cli, secrets
 from gatelet.db import connect, to_percent_style, url_from_env
 from gatelet.logs import DailyFileHandler
 from gatelet.params import CONVERTERS
 from gatelet.security import allowed_hosts
 from gatelet.server import free_port, handle_client
 from gatelet.websocket import accept_key
+
+KNOWN_JWT = (
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
+    "eyJzdWIiOiJhc2hhIiwiZXhwIjo5OTk5OTk5OTk5fQ."
+    "q3mtsc9vH1za3ITTnMGpQg13srLA-CdOMorHFHfLF3U"
+)
 
 app = App()
 
@@ -132,8 +138,8 @@ class DocsTests(unittest.TestCase):
         self.assertIn("post", self.spec()["paths"]["/new"])
 
     def test_page_escapes_the_title(self):
-        status, content_type, body = self.fetch("/docs")
-        self.assertEqual((status, content_type), (200, "text/html; charset=utf-8"))
+        status, headers, body = self.fetch("/docs")
+        self.assertEqual((status, headers["Content-Type"]), (200, "text/html; charset=utf-8"))
         self.assertIn(b"Shop &lt;1&gt;", body)
 
     def test_docs_can_be_off_or_replaced(self):
@@ -319,6 +325,111 @@ class SecurityTests(unittest.TestCase):
         for text in ("nan", "inf", "-inf", "1e999"):
             with self.assertRaises(ValueError):
                 CONVERTERS[float](text)
+
+
+class PageTests(unittest.TestCase):
+    def page(self, text, **values):
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder, "page.html")
+            file.write_text(text, encoding="utf-8")
+            return render(file, **values)
+
+    def test_links_cannot_run_code(self):
+        for bad in ("javascript:x", " JavaScript:x", "java\tscript:x", "data:text/html,x"):
+            self.assertEqual(self.page('<a href="$x">', x=bad), '<a href="#">', bad)
+        for good in ("/p?a=b:c", "https://a.b", "mailto:a@b.c", "#top"):
+            self.assertEqual(self.page('<a href="$x">', x=good), f'<a href="{good}">')
+
+    def test_values_in_unsafe_places_are_refused(self):
+        for text in (
+            "<script>let a = '$x'</script>", "<style>$x</style>", "<!-- $x -->",
+            '<a onclick="go($x)">', "<p title=$x>", '<p $x="1">', "<$x>", '<p title="$x>',
+            '<script src="$x"></script>', '<base href="$x">', '<p style="$x">',
+        ):
+            with self.assertRaises(ValueError, msg=text):
+                self.page(text, x="1")
+
+    def test_only_scripts_from_the_page_can_run(self):
+        page = self.page('<script>f("$$")</script>')
+        self.assertEqual(page, f'<script nonce="{page.nonce}">f("$")</script>')
+        app = App()
+        app.get("/")(lambda: page)
+        headers = asyncio.run(app.respond("GET", "/", ""))[1]
+        self.assertIn(f"'nonce-{page.nonce}'", headers["Content-Security-Policy"])
+
+
+@mock.patch.dict(os.environ, {"SECRET_KEY": "k" * 32})
+class LoginTests(unittest.TestCase):
+    def test_password(self):
+        saved = hash_password("pass word")
+        self.assertNotEqual(saved, hash_password("pass word"))  # a new salt each time
+        self.assertTrue(check_password("pass word", saved))
+        self.assertFalse(check_password("other", saved))
+        self.assertFalse(check_password("other", None))
+
+    def test_token(self):
+        token = make_token("asha")
+        self.assertEqual(auth.read_token(token), "asha")
+        self.assertIsNone(auth.read_token(make_token("asha", minutes=-1)))
+        head, claims, signature = token.split(".")
+        other = auth.to_text(b'{"sub":"admin","exp":99999999999}')
+        none = auth.to_text(b'{"alg":"none","typ":"JWT"}')
+        for bad in (f"{head}.{other}.{signature}", f"{none}.{other}.", token + "x", "", "a.b.c"):
+            self.assertIsNone(auth.read_token(bad), bad)
+        with mock.patch.dict(os.environ, {"SECRET_KEY": "z" * 32}):
+            self.assertIsNone(auth.read_token(token))
+
+    def test_known_jwt(self):  # signature made with another JWT library
+        with mock.patch.dict(os.environ, {"SECRET_KEY": "0123456789abcdef0123456789abcdef"}):
+            self.assertEqual(auth.read_token(KNOWN_JWT), "asha")
+
+    def test_protected_route(self):
+        app = App()
+        app.get("/me", login=True)(lambda user: user)
+
+        def call(headers, query=""):
+            logging.getLogger("gatelet").setLevel(logging.CRITICAL)
+            status, _, body = asyncio.run(app.respond("GET", "/me", query, headers))
+            return status, json.loads(body)
+
+        self.assertEqual(call({}, "user=admin"), (401, {"error": "Log in first"}))
+        self.assertEqual(call({"authorization": "Bearer x.y.z"})[0], 401)
+        good = {"authorization": "Bearer " + make_token("asha")}
+        self.assertEqual(call(good, "user=admin"), (200, "asha"))
+
+    def test_secret_key_is_needed(self):
+        with mock.patch.dict(os.environ, {"SECRET_KEY": "short"}):
+            with self.assertRaises(RuntimeError):
+                App().get("/me", login=True)(lambda: 1)
+
+
+class BodyTests(unittest.TestCase):
+    def post(self, body, kind="application/json"):
+        logging.getLogger("gatelet").setLevel(logging.CRITICAL)
+        app = App()
+
+        @app.post("/items")
+        def add(name: str, price: float, count: int = 1, new: bool = False):
+            return [name, price, count, new]
+
+        reply = app.respond("POST", "/items", "", {"content-type": kind}, body)
+        status, _, data = asyncio.run(reply)
+        return status, json.loads(data)
+
+    def test_json_and_form(self):
+        body = b'{"name": "Pen", "price": 9, "new": true}'
+        self.assertEqual(self.post(body), (200, ["Pen", 9.0, 1, True]))
+        form = "application/x-www-form-urlencoded; charset=utf-8"
+        self.assertEqual(self.post(b"name=Red+pen&price=9.5", form), (200, ["Red pen", 9.5, 1, False]))
+
+    def test_wrong_types(self):
+        body = b'{"name": 5, "price": NaN, "count": true, "new": 1}'
+        status, reply = self.post(body)
+        self.assertEqual((status, sorted(reply["errors"])), (422, ["count", "name", "new", "price"]))
+
+    def test_broken_body(self):
+        for body in (b"{", b"[1]", b"\xff", b"[" * 200_000):
+            self.assertEqual(self.post(body)[0], 400)
 
 
 class PortTests(unittest.TestCase):

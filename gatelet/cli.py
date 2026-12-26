@@ -2,6 +2,7 @@
 import argparse
 import importlib
 import os
+import secrets
 import sys
 from pathlib import Path
 
@@ -23,6 +24,8 @@ def new(folder):
     for name, text in FILES.items():
         file = root / name
         file.parent.mkdir(parents=True, exist_ok=True)
+        if name == ".env":
+            text = text.replace("$new_key", secrets.token_hex(32))
         file.write_text(text, encoding="utf-8")
 
     print(f"Created a Gatelet project in {root.resolve()}\n\nNext:")

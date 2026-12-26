@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0
+
+- XSS: values in HTML pages can no longer run as code. Links such as
+  `javascript:...` become `#`, and `render()` refuses values inside scripts,
+  styles, comments and attributes without quotes.
+- XSS: pages send a Content-Security-Policy, so only `<script>` tags from your
+  own template run. Attributes such as `onclick="..."` no longer run. Use
+  `addEventListener`, or `App(csp=False)`.
+- Passwords: `hash_password()` and `check_password()`, with scrypt.
+- Login: `make_token()`, and `login=True` on a route. Tokens are JWTs signed
+  with HMAC-SHA256. They need `SECRET_KEY` in `.env`; new projects get one.
+- POST functions read JSON objects and HTML forms, and Swagger shows them.
+
 ## 0.3.3
 
 Security fixes. Please upgrade.

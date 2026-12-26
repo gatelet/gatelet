@@ -77,6 +77,9 @@ HOST=127.0.0.1
 PORT=8000
 THREADS=20
 
+# Signs login tokens. Keep it private, and use a different one on each server.
+SECRET_KEY=$new_key
+
 # Daily log files: logs/YYYY-MM-DD.log
 LOG_ENABLED=false
 ''',

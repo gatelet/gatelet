@@ -12,6 +12,10 @@ load_secrets(keep=set(system_env))
 setup_logging()
 
 from .app import App
+from .auth import check_password, hash_password, make_token, read_token
 from .views import render
 
-__all__ = ["App", "render", "load_env", "load_secrets"]
+__all__ = [
+    "App", "render", "load_env", "load_secrets",
+    "hash_password", "check_password", "make_token", "read_token",
+]

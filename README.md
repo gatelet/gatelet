@@ -2,7 +2,7 @@
 
 A small Python web framework. The core needs only Python 3.9 or newer, with no other packages.
 
-> **Early version (0.3.x).** Good for learning, prototypes and internal tools. Request bodies, login and middleware are not built in yet, so it is not ready for a public production site.
+> **Early version (0.4.x).** Good for learning, prototypes and internal tools. It has no middleware or request limits yet, so it is not ready for a public production site.
 
 ## Install
 
@@ -53,7 +53,9 @@ Try `?times=abc` too. Gatelet replies with status 422 and `{"errors": {"times": 
 - Automatic restart when your code changes
 - `async def` functions on the event loop, and normal `def` functions in threads
 - WebSockets
-- HTML pages with escaped values
+- JSON and form values in POST requests
+- Login with scrypt password hashes and signed JWT tokens
+- HTML pages protected from XSS
 - One `connect()` for SQLite, PostgreSQL, MySQL, SQL Server, MongoDB and Redis
 - Settings from `.env`, AWS Secrets Manager or Azure Key Vault
 - One log file per day, switched on from `.env`
@@ -72,7 +74,7 @@ Available: `postgres`, `mysql`, `mssql`, `mongodb`, `redis`, `aws`, `azure`, `se
 
 ## Not built in yet
 
-JSON and form request bodies, middleware, login, CORS, static files, and custom status codes and headers.
+Nested JSON, file uploads, middleware, CORS, static files, and custom status codes and headers.
 
 ## What has been tested
 
