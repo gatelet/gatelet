@@ -57,6 +57,28 @@ If the app is running, it restarts by itself. Then open:
 
 The data is saved in an SQLite file named `app.db`, or in the database you set in `.env`. The new model has only a `name`, so add your own columns to the three files. If you change a table that already exists, change it in the database too. Files that exist are never replaced.
 
+The API returns the newest 50. Use `/api/products?page_number=2` for the next 50.
+
+## Speed tips
+
+While `gatelet run` is on, it reads your code each time you save and shows what will be slow, and what to do instead:
+
+```text
+Tip: app/models/order.py:12  db.one() in a loop runs one query per item. Get all rows with one query, using JOIN or IN
+```
+
+It finds:
+
+- Slow calls in an `async def` function, such as a database query. They stop all other requests. Use a normal `def`.
+- Queries inside a loop
+- Saving rows one by one without a transaction
+- `SELECT *`, and queries that read a whole table
+- `connect()` inside a function
+
+It also shows a tip when a request runs 10 or more queries, or takes longer than half a second.
+
+Run `gatelet check` to see all tips from your code. To hide a tip, put `# tip: ok` at the end of its line. The tips are only hints from reading your code, so they can miss things.
+
 ## Or use one file
 
 Save this as `main.py`, then run `gatelet run`.
@@ -231,8 +253,8 @@ db = connect("sqlite:///app.db")
 
 db.execute("CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY, name TEXT)")
 db.execute("INSERT INTO products (name) VALUES (?)", ["Pen"])
-db.all("SELECT * FROM products")
-db.one("SELECT * FROM products WHERE id = ?", [1])
+db.all("SELECT id, name FROM products ORDER BY id LIMIT 50")
+db.one("SELECT id, name FROM products WHERE id = ?", [1])
 ```
 
 | Database | URL | Extra to install |
@@ -246,7 +268,9 @@ db.one("SELECT * FROM products WHERE id = ?", [1])
 
 **Always pass values with `?`.** Never build SQL from f-strings, because that lets visitors run their own SQL.
 
-To save several changes together, or none of them:
+SQLite keeps new changes in `app.db-wal` for a while. Stop the app before you copy `app.db`, or copy `app.db`, `app.db-wal` and `app.db-shm` together.
+
+To save several changes together, or none of them. This is also much faster than saving them one by one:
 
 ```python
 with db.transaction() as tx:
@@ -353,6 +377,8 @@ The built-in server is for development. Gatelet follows the ASGI standard, so an
 pip install "gatelet[server]"
 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
+
+To use more of the server's processor, add `--workers 4`. Each worker is a separate copy of the app, with its own memory and database connections. Set `LOG_LEVEL=WARNING` to stop writing a log line for every request.
 
 Uvicorn keeps its own access log, which includes query strings. Turn it off with `--no-access-log`.
 

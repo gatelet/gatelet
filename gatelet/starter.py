@@ -88,6 +88,8 @@ LOG_ENABLED=false
 .venv/
 __pycache__/
 *.db
+*.db-shm
+*.db-wal
 logs/
 ''',
     "requirements.txt": "gatelet\n",

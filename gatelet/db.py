@@ -3,7 +3,10 @@ import importlib
 import os
 import queue
 import re
+import threading
 from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import lru_cache
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 # Quoted text and comments are matched first, so a ? inside them is left alone.
@@ -13,6 +16,11 @@ PATTERNS = {
     "mysql": re.compile(r"'(?:\\[\s\S]|''|[^'\\])*'|" + OTHER),
 }
 
+SQLITE_TURN = 0.02  # seconds
+
+# A list with the number of queries in this request, when tips are on
+query_count = ContextVar("query_count", default=None)
+
 
 def driver(module, package):
     try:
@@ -21,6 +29,7 @@ def driver(module, package):
         raise ImportError(f"Run: pip install {package}") from None
 
 
+@lru_cache(maxsize=500)
 def to_percent_style(sql, dialect):
     """Change ? to %s for drivers that need it."""
     sql = sql.replace("%", "%%")
@@ -30,10 +39,24 @@ def to_percent_style(sql, dialect):
 class Transaction:
     """Queries that share one connection."""
 
-    def __init__(self, connection, dialect):
-        self.connection, self.dialect = connection, dialect
+    def __init__(self, connection, dialect, turn=None):
+        self.connection, self.dialect, self.turn = connection, dialect, turn
 
     def _run(self, sql, params, fetch):
+        """fetch is None, "one" or "all"."""
+        count = query_count.get()
+        if count is not None:
+            count[0] += 1
+        # SQLite pauses Python at every row, so many threads reading at once slow each
+        # other down. Short reads take turns. After a long one, the others stop waiting.
+        waited = bool(self.turn and fetch) and self.turn.acquire(timeout=SQLITE_TURN)
+        try:
+            return self._query(sql, params, fetch)
+        finally:
+            if waited:
+                self.turn.release()
+
+    def _query(self, sql, params, fetch):
         if self.dialect in PATTERNS:
             sql = to_percent_style(sql, self.dialect)
         cursor = self.connection.cursor()
@@ -44,21 +67,26 @@ class Transaction:
             if cursor.description is None:
                 return []
             names = [column[0] for column in cursor.description]
-            return [dict(zip(names, row)) for row in cursor.fetchall()]
+            if fetch == "one":
+                row = cursor.fetchone()  # does not load the other rows
+                rows = [] if row is None else [row]
+            else:
+                rows = cursor.fetchall()
+            return [dict(zip(names, row)) for row in rows]
         finally:
             cursor.close()
 
     def execute(self, sql, params=()):
         """INSERT, UPDATE, DELETE: returns the number of rows changed."""
-        return self._run(sql, params, fetch=False)
+        return self._run(sql, params, fetch=None)
 
     def all(self, sql, params=()):
         """Every row, as a list of dicts."""
-        return self._run(sql, params, fetch=True)
+        return self._run(sql, params, fetch="all")
 
     def one(self, sql, params=()):
         """The first row, or None."""
-        rows = self.all(sql, params)
+        rows = self._run(sql, params, fetch="one")
         return rows[0] if rows else None
 
 
@@ -67,6 +95,7 @@ class Database:
 
     def __init__(self, dialect, create, size, wait=10):
         self.dialect, self.create, self.wait = dialect, create, wait
+        self.turn = threading.Lock() if dialect == "sqlite" else None
         self.slots = queue.LifoQueue()
         for _ in range(size):
             self.slots.put(None)  # connections are opened when first needed
@@ -81,7 +110,7 @@ class Database:
         try:
             if connection is None:
                 connection = self.create()
-            yield Transaction(connection, self.dialect)
+            yield Transaction(connection, self.dialect, self.turn)
             connection.commit()
         except BaseException:
             if connection is not None:
@@ -104,6 +133,16 @@ class Database:
     def one(self, sql, params=()):
         with self.transaction() as tx:
             return tx.one(sql, params)
+
+
+def open_sqlite(sqlite3, path):
+    connection = sqlite3.connect(path, timeout=10, check_same_thread=False)
+    try:
+        # Faster saves, and reading continues while another request saves
+        connection.execute("PRAGMA journal_mode=WAL").close()
+    except sqlite3.OperationalError:
+        pass  # a read-only file, or busy: it still works, only slower
+    return connection
 
 
 def url_from_env(default=None):
@@ -143,7 +182,7 @@ def connect(url, pool=5):
         path = url.split(":///", 1)[1]
         return Database(
             "sqlite",
-            lambda: sqlite3.connect(path, timeout=10, check_same_thread=False),
+            lambda: open_sqlite(sqlite3, path),
             1 if path == ":memory:" else pool,
         )
 

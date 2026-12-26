@@ -19,7 +19,7 @@ python main.py                  # run the sample app
 |---|---|
 | `gatelet/app.py` | Routes, requests and replies |
 | `gatelet/params.py` | Converts URL text to typed values |
-| `gatelet/server.py` | Development server |
+| `gatelet/server.py`, `ports.py` | Built-in server, and finding a free port |
 | `gatelet/websocket.py` | WebSocket protocol |
 | `gatelet/db.py` | Database connections |
 | `gatelet/env.py`, `secrets.py` | Settings and cloud secrets |
@@ -31,6 +31,7 @@ python main.py                  # run the sample app
 | `gatelet/body.py` | JSON and form values |
 | `gatelet/security.py` | Checks that stop other websites |
 | `gatelet/reload.py` | Restart when code changes |
+| `gatelet/tips.py` | Speed tips and the `gatelet check` command |
 | `gatelet/cli.py`, `starter.py` | The `gatelet` command and the files it creates |
 
 ## Rules

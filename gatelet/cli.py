@@ -7,10 +7,11 @@ import sys
 from pathlib import Path
 
 from . import system_env
-from .reload import run_with_reload
+from .reload import run_with_reload, snapshot
 from .scaffold import add
-from .server import free_port
+from .ports import free_port
 from .starter import FILES
+from .tips import show_tips
 
 
 def new(folder):
@@ -46,12 +47,20 @@ def run(host=None, port=None, reload=True):
         command = [sys.executable, "-m", "gatelet", "run", "--no-reload"]
         command += ["--host", host, "--port", str(port)]
         # system_env has no .env values, so the app reads a changed .env again
-        return run_with_reload(command, system_env)
+        return run_with_reload(command, {**system_env, "GATELET_TIPS": "1"}, show_tips)
     sys.path.insert(0, str(Path.cwd()))
     app = getattr(importlib.import_module("main"), "app", None)
     if app is None:
         sys.exit("main.py needs a line such as: app = App()")
     app.run(host=host, port=port)
+
+
+def check():
+    """Show the speed tips. Fails if there are any, so it can guard a release."""
+    count = show_tips(snapshot())
+    if count:
+        sys.exit(f"\n{count} speed tip{'s' if count > 1 else ''}. Hide one with: # tip: ok")
+    print("No speed tips. Your code looks good.")
 
 
 def main(argv=None):
@@ -63,6 +72,8 @@ def main(argv=None):
 
     add_command = commands.add_parser("add", help="create a model, view and controller")
     add_command.add_argument("name", nargs="?", help="such as product")
+
+    commands.add_parser("check", help="show how to make your code faster")
 
     run_command = commands.add_parser("run", help="run the project in this folder")
     run_command.add_argument("--host")
@@ -77,5 +88,7 @@ def main(argv=None):
         new(args.folder)
     elif args.command == "add":
         add(args.name or input("Name, such as product: "))
+    elif args.command == "check":
+        check()
     else:
         run(args.host, args.port, reload=not args.no_reload)

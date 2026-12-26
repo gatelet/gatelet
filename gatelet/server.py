@@ -1,41 +1,51 @@
 """An async development server built from the standard library."""
 import asyncio
-import errno
-import os
 import re
-import socket
 from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 from urllib.parse import unquote, urlsplit
 
 from .body import MAX_BODY
 from .logs import logger
+from .ports import free_port
 from .websocket import Connection, WebSocket, accept_key
 
-TIMEOUT = 10  # seconds to receive a request
-PORT_TRIES = 20
+TIMEOUT = 10  # seconds to receive a request, or to wait for the next one
 
 
 async def read_request(reader):
-    """Read one request and return (method, path, query, headers, body)."""
+    """Read one request and return (method, path, query, headers, body, keep the connection).
+
+    The next request starts where this one ends, so an unclear length is refused.
+    """
     head = await reader.readuntil(b"\r\n\r\n")
     request_line, *header_lines = head.decode("latin-1").split("\r\n")
-    method, target, _version = request_line.split(" ")
+    method, target, version = request_line.split(" ")
     if not re.fullmatch("[A-Z]+", method):  # a line break here could fake a log line
         raise ValueError("bad method")
+    if version not in ("HTTP/1.0", "HTTP/1.1"):
+        raise ValueError("bad version")
 
     headers = {}
-    for line in header_lines:
-        name, _, value = line.partition(":")
-        headers[name.lower()] = value.strip()
+    for line in header_lines[:-2]:  # the last two are empty
+        name, colon, value = line.partition(":")
+        name = name.lower()
+        if not colon or not name or re.search(r"\s", name) or "\n" in value or "\r" in value:
+            raise ValueError("bad header")
+        if name in headers and name in ("content-length", "host"):
+            raise ValueError("header sent twice")
+        headers[name] = value.strip()
 
-    length = int(headers.get("content-length", 0))
-    if not 0 <= length <= MAX_BODY:
+    length = headers.get("content-length", "0")
+    if not re.fullmatch("[0-9]{1,10}", length) or int(length) > MAX_BODY:
         raise ValueError("bad body size")
-    body = await reader.readexactly(length)
+    if "transfer-encoding" in headers:
+        raise ValueError("body without a length")
+    body = await reader.readexactly(int(length)) if length != "0" else b""
 
     url = urlsplit(target)
-    return method, unquote(url.path), url.query, headers, body
+    keep = version == "HTTP/1.1" and "close" not in headers.get("connection", "").lower()
+    return method, unquote(url.path), url.query, headers, body, keep
 
 
 def is_websocket(method, headers):
@@ -72,54 +82,40 @@ async def handle_websocket(app, reader, writer, path, query, headers):
 
 
 async def handle_client(app, reader, writer):
+    """Answer requests until the client leaves. One connection can carry many."""
     try:
-        try:
-            request = await asyncio.wait_for(read_request(reader), TIMEOUT)
-        except (ValueError, asyncio.IncompleteReadError,
-                asyncio.LimitOverrunError, asyncio.TimeoutError):
-            reply = b'{"error": "Bad request"}'
-            status, reply_headers = 400, {
-                "Content-Type": "application/json", "Content-Length": str(len(reply)),
-            }
-        else:
-            method, path, query, headers, body = request
-            if is_websocket(method, headers):
-                return await handle_websocket(app, reader, writer, path, query, headers)
-            status, reply_headers, reply = await app.respond(method, path, query, headers, body)
-
-        lines = [f"HTTP/1.1 {status} {HTTPStatus(status).phrase}"]
-        lines += [f"{name}: {value}" for name, value in reply_headers.items()]
-        head = "\r\n".join([*lines, "Connection: close", "", ""])
-        writer.write(head.encode() + reply)
-        await writer.drain()
-    except ConnectionError:
-        pass  # the client went away
+        while await handle_request(app, reader, writer):
+            pass
+    except (ConnectionError, asyncio.TimeoutError):
+        pass  # the client went away, or sent nothing for a while
     finally:
         writer.close()
 
 
-def is_free(host, port):
-    for family, kind, _, _, address in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM):
-        with socket.socket(family, kind) as probe:
-            if os.name == "posix":  # allow a port that was closed a moment ago
-                probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            try:
-                probe.bind(address)
-            except OSError as error:
-                if error.errno in (errno.EADDRINUSE, errno.EACCES):
-                    return False
-                raise
-    return True
+async def handle_request(app, reader, writer):
+    """Answer one request. Returns True if the connection stays open."""
+    try:
+        request = await asyncio.wait_for(read_request(reader), TIMEOUT)
+    except (ValueError, asyncio.IncompleteReadError, asyncio.LimitOverrunError) as error:
+        if isinstance(error, asyncio.IncompleteReadError) and not error.partial:
+            return False  # closed between two requests
+        method, keep, reply = "", False, b'{"error": "Bad request"}'
+        status, reply_headers = 400, {
+            "Content-Type": "application/json", "Content-Length": str(len(reply)),
+        }
+    else:
+        method, path, query, headers, body, keep = request
+        if is_websocket(method, headers):
+            await handle_websocket(app, reader, writer, path, query, headers)
+            return False
+        status, reply_headers, reply = await app.respond(method, path, query, headers, body)
 
-
-def free_port(host, port):
-    """Return this port, or the next free one if another program uses it."""
-    for number in range(port, min(port + PORT_TRIES, 65536)):
-        if is_free(host, number):
-            if number != port:
-                print(f"Port {port} is not available, using {number} instead", flush=True)
-            return number
-    raise SystemExit(f"No free port found from {port} to {number}. Try another one with --port.")
+    lines = [f"HTTP/1.1 {status} {HTTPStatus(status).phrase}"]
+    lines += [f"{name}: {value}" for name, value in reply_headers.items()]
+    head = "\r\n".join([*lines, f"Connection: {'keep-alive' if keep else 'close'}", "", ""])
+    writer.write(head.encode() + (b"" if method == "HEAD" else reply))
+    await writer.drain()
+    return keep
 
 
 async def main(app, host, port, threads):

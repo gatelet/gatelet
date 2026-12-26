@@ -18,6 +18,9 @@ FILES = {
 """The PLURAL table. Works with the SQL databases."""
 from app.database import db
 
+PAGE_SIZE = 50
+MAX_PAGE = 10_000
+
 ID_COLUMN = {
     "sqlite": "INTEGER PRIMARY KEY AUTOINCREMENT",
     "postgres": "SERIAL PRIMARY KEY",
@@ -34,8 +37,14 @@ def create_table():
         db.execute(f"CREATE TABLE IF NOT EXISTS PLURAL {columns}")
 
 
-def find_all():
-    return db.all("SELECT id, name FROM PLURAL ORDER BY id")
+def find_page(number=1):
+    """One page, newest first. Reading a page is fast, also when the table is big."""
+    skip = (min(max(number, 1), MAX_PAGE) - 1) * PAGE_SIZE
+    if db.dialect == "mssql":
+        part = f"OFFSET {skip} ROWS FETCH NEXT {PAGE_SIZE} ROWS ONLY"
+    else:
+        part = f"LIMIT {PAGE_SIZE} OFFSET {skip}"
+    return db.all(f"SELECT id, name FROM PLURAL ORDER BY id DESC {part}")
 
 
 def add(name):
@@ -68,14 +77,14 @@ from app.views import page
 
 
 def show():
-    """A page that lists all PLURAL."""
-    names = [row["name"] for row in model.find_all()]
+    """A page that lists the newest PLURAL."""
+    names = [row["name"] for row in model.find_page()]
     return page("NAME.html", names=", ".join(names) or "Nothing here yet")
 
 
-def index():
-    """All PLURAL as JSON."""
-    return {"PLURAL": model.find_all()}
+def index(page_number: int = 1):
+    """The PLURAL as JSON, 50 at a time."""
+    return {"PLURAL": model.find_page(page_number)}
 
 
 def create(name: str):

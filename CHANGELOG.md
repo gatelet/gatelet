@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.0
+
+Faster, and it helps you write fast code.
+
+- `gatelet run` shows speed tips in the terminal when your code will be slow,
+  such as a query in a loop. `gatelet check` shows them all. Hide one with
+  `# tip: ok` on its line.
+- The built-in server keeps connections open, so a page with many requests
+  loads faster. It refuses requests with an unclear length, and answers `HEAD`
+  without a body.
+- HTML pages are checked and split once, then kept in memory until the file
+  changes.
+- SQLite: many readers no longer slow each other down, and saving uses WAL
+  mode. Next to `app.db` you can see `app.db-wal` and `app.db-shm`. Stop the
+  app before you copy the database, or copy all three.
+- `db.one()` reads one row instead of all.
+- Commands start faster, and `gatelet run` uses less memory.
+- `gatelet add` creates a list that reads 50 rows at a time.
+
 ## 0.5.0
 
 - `gatelet add product` creates a model, a view and a controller, and connects

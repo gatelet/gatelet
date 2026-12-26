@@ -10,6 +10,7 @@ from urllib.parse import parse_qsl
 
 from .auth import secret_key, user_from
 from .body import MAX_BODY, BadBody, read_body
+from .db import query_count
 from .logs import logger
 from .openapi import docs_page, openapi
 from .params import CONVERTERS, read_params
@@ -17,6 +18,9 @@ from .security import allowed_hosts, is_known_host, is_own_page
 from .server import serve
 from .views import Html
 from .websocket import WebSocket
+
+MANY_QUERIES = 10
+SLOW_MS = 500
 
 
 def to_pattern(path):
@@ -43,7 +47,9 @@ class App:
         """
         self.title, self.version, self.docs, self.csp = title, version, docs, csp
         self.routes = []  # (method, path, function, parameters, needs login)
-        self.patterns = {}  # path: regular expression
+        self.by_depth = {}  # number of / in the path: the routes to try, in order
+        self.tips = os.getenv("GATELET_TIPS") == "1"  # set by "gatelet run"
+        self.tips_shown = set()
         self.hosts = allowed_hosts()
 
     def get(self, path, login=False):
@@ -66,8 +72,10 @@ class App:
 
         def decorator(func):
             params = inspect.signature(func).parameters
+            wants_user = login and "user" in params
+            is_async = inspect.iscoroutinefunction(func)
             if method == "WEBSOCKET":
-                if not inspect.iscoroutinefunction(func) or not params:
+                if not is_async or not params:
                     raise TypeError(f"{func.__name__}: use 'async def' with 'ws' first")
                 params = dict(list(params.items())[1:])  # skip ws
             if login:  # never take the user from the URL or the body
@@ -76,7 +84,9 @@ class App:
                 if p.annotation is not p.empty and p.annotation not in CONVERTERS:
                     raise TypeError(f"{func.__name__}: '{p.name}' must be str, int, float or bool")
             self.routes.append((method, path, func, params, login))
-            self.patterns[path] = to_pattern(path)
+            self.by_depth.setdefault(path.count("/"), []).append(
+                (method, to_pattern(path), func, params, login, wants_user, is_async)
+            )
             return func
 
         return decorator
@@ -85,8 +95,9 @@ class App:
         """Return (status, data) for one request."""
         status, message = 404, "Not found"
 
-        for route_method, route_path, func, params, login in self.routes:
-            match = self.patterns[route_path].fullmatch(path)
+        for route in self.by_depth.get(path.count("/"), ()):
+            route_method, pattern, func, params, login, wants_user, is_async = route
+            match = pattern.fullmatch(path)
             if not match or route_method == "WEBSOCKET":
                 continue
             if route_method != method:
@@ -101,11 +112,11 @@ class App:
                 raw.update(read_body(headers, body))
             raw.update(match.groupdict())
             args, errors = read_params(params, raw)
-            if login and "user" in inspect.signature(func).parameters:
+            if wants_user:
                 args["user"] = user
             if errors:
                 return 422, {"errors": errors}
-            if inspect.iscoroutinefunction(func):
+            if is_async:
                 return 200, await func(**args)
             return 200, await asyncio.to_thread(func, **args)  # runs in a thread
 
@@ -121,8 +132,8 @@ class App:
         if not is_known_host(headers, self.hosts) or not is_own_page(headers):
             return 403, None, None
 
-        for method, route_path, func, params, _ in self.routes:
-            match = self.patterns[route_path].fullmatch(path)
+        for method, pattern, func, params, *_ in self.by_depth.get(path.count("/"), ()):
+            match = pattern.fullmatch(path)
             if match and method == "WEBSOCKET":
                 raw = {**dict(parse_qsl(query, keep_blank_values=True)), **match.groupdict()}
                 args, errors = read_params(params, raw)
@@ -179,14 +190,30 @@ class App:
     async def respond(self, method, path, query, headers={}, body=b""):
         """Return (status, headers, bytes) and log the request."""
         start = time.perf_counter()
+        if self.tips:
+            query_count.set([0])
         status, reply_headers, reply = await self.build_response(
             method, path, query, headers, body
         )
         # The query string is not logged: it can hold passwords or tokens.
         ms = (time.perf_counter() - start) * 1000
         logger.info("%s %r %s %.1fms", method, path, status, ms)
+        if self.tips:
+            self.show_tip(method, path, ms, query_count.get()[0])
         reply_headers["Content-Length"] = str(len(reply))
         return status, {**reply_headers, **self.safety_headers}, reply
+
+    def show_tip(self, method, path, ms, queries):
+        """During development, point at a request that does too much work."""
+        if queries >= MANY_QUERIES:
+            tip = f"ran {queries} database queries. Get the rows with one query, using JOIN or IN"
+        elif ms >= SLOW_MS:
+            tip = f"took {ms:.0f}ms. Look for slow queries, large results or slow websites"
+        else:
+            return
+        if (method, path) not in self.tips_shown:
+            self.tips_shown.add((method, path))
+            logger.warning("Tip: %s %r %s", method, path, tip)
 
     async def build_response(self, method, path, query, headers, body):
         """A crash becomes a 500."""

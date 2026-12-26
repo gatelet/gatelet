@@ -2,7 +2,7 @@
 
 A small Python web framework. The core needs only Python 3.9 or newer, with no other packages.
 
-> **Early version (0.5.x).** Good for learning, prototypes and internal tools. It has no middleware or request limits yet, so it is not ready for a public production site.
+> **Early version (0.6.x).** Good for learning, prototypes and internal tools. It has no middleware or request limits yet, so it is not ready for a public production site.
 
 ## Install
 
@@ -51,6 +51,7 @@ Try `?times=abc` too. Gatelet replies with status 422 and `{"errors": {"times": 
 - Routes with typed values from the URL
 - Swagger API docs at `/docs`, made from your routes
 - Automatic restart when your code changes
+- Speed tips in the terminal while you write code
 - `async def` functions on the event loop, and normal `def` functions in threads
 - WebSockets
 - JSON and form values in POST requests
