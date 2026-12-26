@@ -9,6 +9,7 @@ from http import HTTPStatus
 from urllib.parse import parse_qsl, urlsplit
 
 from .logs import logger
+from .openapi import docs_page, openapi
 from .params import CONVERTERS, read_params
 from .server import serve
 from .views import Html
@@ -25,8 +26,11 @@ def to_pattern(path):
 
 
 class App:
-    def __init__(self):
-        self.routes = []  # (method, pattern, function, parameters)
+    def __init__(self, title="Gatelet app", version="1.0.0", docs=True):
+        """docs=False turns off /docs and /openapi.json."""
+        self.title, self.version, self.docs = title, version, docs
+        self.routes = []  # (method, path, function, parameters)
+        self.patterns = {}  # path: regular expression
 
     def get(self, path):
         return self.route(path, "GET")
@@ -48,7 +52,8 @@ class App:
             for p in params.values():
                 if p.annotation is not p.empty and p.annotation not in CONVERTERS:
                     raise TypeError(f"{func.__name__}: '{p.name}' must be str, int, float or bool")
-            self.routes.append((method, to_pattern(path), func, params))
+            self.routes.append((method, path, func, params))
+            self.patterns[path] = to_pattern(path)
             return func
 
         return decorator
@@ -57,8 +62,8 @@ class App:
         """Return (status, data) for one request."""
         status, message = 404, "Not found"
 
-        for route_method, pattern, func, params in self.routes:
-            match = pattern.fullmatch(path)
+        for route_method, route_path, func, params in self.routes:
+            match = self.patterns[route_path].fullmatch(path)
             if not match or route_method == "WEBSOCKET":
                 continue
             if route_method != method:
@@ -73,6 +78,11 @@ class App:
                 return 200, await func(**args)
             return 200, await asyncio.to_thread(func, **args)  # runs in a thread
 
+        if self.docs and method == "GET" and status == 404:  # your own routes win
+            if path == "/docs":
+                return 200, docs_page(self)
+            if path == "/openapi.json":
+                return 200, openapi(self)
         return status, {"error": message}
 
     def match_websocket(self, path, query, headers):
@@ -82,8 +92,8 @@ class App:
         if origin and urlsplit(origin).netloc != headers.get("host"):
             return 403, None, None
 
-        for method, pattern, func, params in self.routes:
-            match = pattern.fullmatch(path)
+        for method, route_path, func, params in self.routes:
+            match = self.patterns[route_path].fullmatch(path)
             if match and method == "WEBSOCKET":
                 raw = {**dict(parse_qsl(query, keep_blank_values=True)), **match.groupdict()}
                 args, errors = read_params(params, raw)

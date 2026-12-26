@@ -97,6 +97,8 @@ async def main(app, host, port, threads):
         lambda reader, writer: handle_client(app, reader, writer), host, port
     )
     print(f"Running on http://{host}:{port}  (Ctrl+C to stop)")
+    if app.docs:
+        print(f"API docs on http://{host}:{port}/docs", flush=True)
     try:
         await asyncio.Event().wait()  # run until Ctrl+C
     finally:

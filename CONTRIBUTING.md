@@ -25,6 +25,8 @@ python main.py                  # run the sample app
 | `gatelet/env.py`, `secrets.py` | Settings and cloud secrets |
 | `gatelet/logs.py` | Daily log files |
 | `gatelet/views.py` | HTML pages |
+| `gatelet/openapi.py` | Swagger page and OpenAPI file |
+| `gatelet/reload.py` | Restart when code changes |
 | `gatelet/cli.py`, `starter.py` | The `gatelet` command and the files it creates |
 
 ## Rules

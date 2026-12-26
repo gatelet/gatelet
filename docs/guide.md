@@ -29,6 +29,7 @@ app/controllers/   connects the two
 
 - To use the current folder, run `gatelet new .`. Files that exist are never replaced.
 - To change the address, use `gatelet run --port 9000`, or set `PORT` in `.env`.
+- The app restarts when a `.py`, `.html` or `.env` file changes. Use `gatelet run --no-reload` to stop that.
 - If the `gatelet` command is not found, use `python -m gatelet` in its place.
 
 ## Or use one file
@@ -50,7 +51,7 @@ if __name__ == "__main__":
     app.run()
 ```
 
-Open `http://127.0.0.1:8000/hello/World?times=2`. Restart the app after you change your code.
+Open `http://127.0.0.1:8000/hello/World?times=2`. `gatelet run` restarts the app when you save a change. If you use `python main.py`, restart it yourself.
 
 ## Routes and values
 
@@ -63,6 +64,28 @@ Names in `{braces}` come from the path. Other parameters come from the query str
 - `app.post()` works the same way, but it cannot read a request body yet.
 
 Return a dict, list, string or number and Gatelet sends it as JSON.
+
+## API docs (Swagger)
+
+Open `http://127.0.0.1:8000/docs` to see every API and try it in the browser. There is nothing to set up. When you add a route and save, refresh the page and it is there.
+
+```python
+app = App(title="Shop API", version="2.0")
+
+
+@app.get("/products/{id}")
+def get_product(id: int, currency: str = "INR"):
+    """Return one product."""
+    return {"id": id, "currency": currency}
+```
+
+- The function name becomes the title, and the text in `"""quotes"""` becomes the description.
+- Types and default values are read from the function.
+- APIs are grouped by file, so `product_controller.py` becomes **product**.
+- WebSockets are not shown, because Swagger cannot describe them.
+- The OpenAPI file is at `/openapi.json`, for tools such as Postman.
+
+The page loads Swagger UI from the internet, so it needs a connection. Anyone who can open your app can open `/docs`. To turn both addresses off, use `App(docs=False)`.
 
 ## Async and threads
 
@@ -232,6 +255,6 @@ Gatelet has no login, CORS or request limits yet. Do not put it on the public in
 - **There is no `main.py`**: `pip install` adds only the framework. Run `gatelet new myapp` to create a project.
 - **`ModuleNotFoundError: gatelet`**: activate the virtual environment where you installed it.
 - **`Run: pip install ...`**: the database or cloud driver is missing. Run the command shown.
-- **A change in `.env` has no effect**: restart, and check that the same name is not set as a system variable.
+- **A change in `.env` has no effect**: check that the same name is not set as a system variable.
 - **405 Method not allowed**: the path exists, but for the other method.
 - **The port is in use**: set another `PORT` in `.env`.

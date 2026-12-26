@@ -12,6 +12,7 @@ import tempfile
 import threading
 import time
 import unittest
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -97,6 +98,46 @@ class RoutingTests(unittest.TestCase):
             @App().get("/x")
             def bad(value: list):
                 pass
+
+
+class DocsTests(unittest.TestCase):
+    def setUp(self):
+        logging.getLogger("gatelet").setLevel(logging.CRITICAL)
+        self.app = App(title="Shop <1>")
+
+        @self.app.get("/items/{id}")
+        def get_item(id: int, sort: str = "name"):
+            """Return one item."""
+
+    def fetch(self, path, app=None):
+        return asyncio.run((app or self.app).respond("GET", path, ""))
+
+    def spec(self):
+        return json.loads(self.fetch("/openapi.json")[2])
+
+    def test_route_is_described(self):
+        item = self.spec()["paths"]["/items/{id}"]["get"]
+        self.assertEqual((item["summary"], item["description"]), ("Get item", "Return one item."))
+        self.assertEqual(item["parameters"], [
+            {"name": "id", "in": "path", "required": True, "schema": {"type": "integer"}},
+            {"name": "sort", "in": "query", "required": False,
+             "schema": {"type": "string", "default": "name"}},
+        ])
+
+    def test_new_route_appears(self):
+        self.assertNotIn("/new", self.spec()["paths"])
+        self.app.post("/new")(lambda: None)
+        self.assertIn("post", self.spec()["paths"]["/new"])
+
+    def test_page_escapes_the_title(self):
+        status, content_type, body = self.fetch("/docs")
+        self.assertEqual((status, content_type), (200, "text/html; charset=utf-8"))
+        self.assertIn(b"Shop &lt;1&gt;", body)
+
+    def test_docs_can_be_off_or_replaced(self):
+        self.assertEqual(self.fetch("/docs", App(docs=False))[0], 404)
+        self.app.get("/docs")(lambda: "mine")
+        self.assertEqual(self.fetch("/docs")[2], b'"mine"')
 
 
 class ServerTests(unittest.TestCase):
@@ -233,6 +274,46 @@ class CommandTests(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "gatelet new"):
             cli.main(["run"])
         os.chdir(old)
+
+
+class ReloadTests(unittest.TestCase):
+    def test_new_api_shows_up_without_a_restart(self):
+        with tempfile.TemporaryDirectory() as folder:
+            main = Path(folder, "main.py")
+            code = "from gatelet import App\napp = App()\n"
+            main.write_text(code)
+            with socket.socket() as s:
+                s.bind(("127.0.0.1", 0))
+                port = s.getsockname()[1]
+            process = subprocess.Popen(
+                [sys.executable, "-m", "gatelet", "run", "--port", str(port)], cwd=folder,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                env={**os.environ, "PYTHONPATH": str(Path(__file__).parent.parent)},
+            )
+            try:
+                self.assertTrue(self.wait_for(port, "openapi"))
+                main.write_text(code + "app.get('/added')(lambda: 1)\n")
+                self.assertTrue(self.wait_for(port, "/added"))
+            finally:
+                main.write_text("raise SystemExit")  # ends the app itself on every system
+                self.wait_until_closed(port)
+                process.terminate()
+                process.wait()
+
+    def read(self, port):
+        url = f"http://127.0.0.1:{port}/openapi.json"
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            with opener.open(url, timeout=2) as reply:
+                return reply.read().decode()
+        except OSError:
+            return ""
+
+    def wait_for(self, port, text):
+        return any(text in self.read(port) or time.sleep(0.1) for _ in range(150))
+
+    def wait_until_closed(self, port):
+        return any(not self.read(port) or time.sleep(0.1) for _ in range(150))
 
 
 class DatabaseTests(unittest.TestCase):

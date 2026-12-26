@@ -4,6 +4,8 @@ import importlib
 import sys
 from pathlib import Path
 
+from . import system_env
+from .reload import run_with_reload
 from .starter import FILES
 
 
@@ -27,10 +29,16 @@ def new(folder):
     print("  gatelet run")
 
 
-def run(host=None, port=None):
+def run(host=None, port=None, reload=True):
     """Run the "app" in main.py of the current folder."""
     if not Path("main.py").is_file():
         sys.exit("There is no main.py in this folder. Create a project with: gatelet new myapp")
+    if reload:
+        command = [sys.executable, "-m", "gatelet", "run", "--no-reload"]
+        command += ["--host", host] if host else []
+        command += ["--port", str(port)] if port else []
+        # system_env has no .env values, so the app reads a changed .env again
+        return run_with_reload(command, system_env)
     sys.path.insert(0, str(Path.cwd()))
     app = getattr(importlib.import_module("main"), "app", None)
     if app is None:
@@ -49,8 +57,12 @@ def main(argv=None):
     run_command.add_argument("--host")
     run_command.add_argument("--port", type=int)
 
+    run_command.add_argument(
+        "--no-reload", action="store_true", help="do not restart when the code changes"
+    )
+
     args = parser.parse_args(argv)
     if args.command == "new":
         new(args.folder)
     else:
-        run(args.host, args.port)
+        run(args.host, args.port, reload=not args.no_reload)

@@ -74,7 +74,7 @@
 <section class="band first"><div class="in">
 <div><h2>Start a whole project with one command</h2>
 <p><code>gatelet new</code> creates the folders and files, and <code>gatelet run</code> starts the app on port 8000.</p>
-<ul class="try"><li><b>app/routes.py</b>Every URL in one place.</li><li><b>app/models, views, controllers</b>Data, HTML pages, and the code that connects them.</li><li><b>.env</b>Your settings.</li></ul></div>
+<ul class="try"><li><b>app/routes.py</b>Every URL in one place.</li><li><b>app/models, views, controllers</b>Data, HTML pages, and the code that connects them.</li><li><b>/docs</b>A Swagger page that lists every API, made for you.</li></ul></div>
 <pre><code>pip install gatelet
 gatelet new myapp
 cd myapp
@@ -110,6 +110,7 @@ if __name__ == "__main__":
 <h2>What comes with it</h2>
 <dl>
 <div><dt>Async and threads</dt><dd>Use <code>async def</code> or a normal <code>def</code>. Blocking functions run in threads, so they don't hold up other requests.</dd></div>
+<div><dt>Swagger API docs</dt><dd>Every API is listed at <code>/docs</code>, ready to try. New ones appear when you save.</dd></div>
 <div><dt>WebSockets</dt><dd>Read messages with a simple <code>async for</code> loop. Pages from other websites are refused.</dd></div>
 <div><dt>HTML pages</dt><dd>Fill a template with values. They are escaped for you.</dd></div>
 <div><dt>Databases</dt><dd>One <code>connect()</code> for SQLite, PostgreSQL, MySQL, SQL Server, MongoDB and Redis.</dd></div>
@@ -123,7 +124,7 @@ if __name__ == "__main__":
 </style>
 <section class="band now"><div class="in">
 <div><h2>Good for today</h2><p>Gatelet is an early version. It suits learning how a framework works, prototypes and internal tools.</p><p>Database and cloud drivers are optional, so you install only the ones you use.</p></div>
-<div><h2>Not built in yet</h2><ul><li>JSON and form request bodies</li><li>Login, middleware and CORS</li><li>Static files and custom reply headers</li><li>Automatic API docs</li></ul><p style="margin-top:1em">For a public production site, wait for these.</p></div>
+<div><h2>Not built in yet</h2><ul><li>JSON and form request bodies</li><li>Login, middleware and CORS</li><li>Static files and custom reply headers</li></ul><p style="margin-top:1em">For a public production site, wait for these.</p></div>
 </div></section>
 
 <footer><div class="in"><p>Gatelet is free to use under the MIT licence. <a href="docs.html">Read the guide</a></p></div></footer>

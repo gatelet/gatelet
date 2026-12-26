@@ -68,7 +68,7 @@ def page(file, **values):
 <body>
   <h1>$message</h1>
   <p>Add your URLs in <code>app/routes.py</code>.</p>
-  <p><a href="/hello/World?times=2">Try a JSON reply</a></p>
+  <p><a href="/docs">See and try your APIs</a></p>
 </body>
 </html>
 ''',

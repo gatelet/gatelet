@@ -6,9 +6,9 @@ from .logs import setup_logging
 from .secrets import load_secrets
 
 # Priority: system variables, then cloud secrets, then .env
-system_names = set(os.environ)
+system_env = dict(os.environ)
 load_env()
-load_secrets(keep=system_names)
+load_secrets(keep=set(system_env))
 setup_logging()
 
 from .app import App

@@ -2,7 +2,7 @@
 
 A small Python web framework. The core needs only Python 3.9 or newer, with no other packages.
 
-> **Early version (0.2.x).** Good for learning, prototypes and internal tools. Request bodies, login and middleware are not built in yet, so it is not ready for a public production site.
+> **Early version (0.3.x).** Good for learning, prototypes and internal tools. Request bodies, login and middleware are not built in yet, so it is not ready for a public production site.
 
 ## Install
 
@@ -20,7 +20,7 @@ cd myapp
 gatelet run
 ```
 
-Open <http://127.0.0.1:8000>. Add your URLs in `app/routes.py`. To use the current folder instead, run `gatelet new .`.
+Open <http://127.0.0.1:8000>. Add your URLs in `app/routes.py`. The app restarts by itself when you save, and <http://127.0.0.1:8000/docs> lists every API so you can try it. To use the current folder instead, run `gatelet new .`.
 
 ## Or use one file
 
@@ -49,6 +49,8 @@ Try `?times=abc` too. Gatelet replies with status 422 and `{"errors": {"times": 
 
 - `gatelet new` creates a project and `gatelet run` starts it
 - Routes with typed values from the URL
+- Swagger API docs at `/docs`, made from your routes
+- Automatic restart when your code changes
 - `async def` functions on the event loop, and normal `def` functions in threads
 - WebSockets
 - HTML pages with escaped values
@@ -70,7 +72,7 @@ Available: `postgres`, `mysql`, `mssql`, `mongodb`, `redis`, `aws`, `azure`, `se
 
 ## Not built in yet
 
-JSON and form request bodies, middleware, login, CORS, static files, custom status codes and headers, and automatic API docs.
+JSON and form request bodies, middleware, login, CORS, static files, and custom status codes and headers.
 
 ## What has been tested
 
