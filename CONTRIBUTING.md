@@ -26,6 +26,7 @@ python main.py                  # run the sample app
 | `gatelet/logs.py` | Daily log files |
 | `gatelet/views.py` | HTML pages |
 | `gatelet/openapi.py` | Swagger page and OpenAPI file |
+| `gatelet/security.py` | Checks that stop other websites |
 | `gatelet/reload.py` | Restart when code changes |
 | `gatelet/cli.py`, `starter.py` | The `gatelet` command and the files it creates |
 

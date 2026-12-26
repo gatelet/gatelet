@@ -75,7 +75,7 @@ class Connection:
         return final, opcode, plain.to_bytes(size, "big")
 
     async def read_message(self):
-        kind, parts = None, b""
+        kind, parts = None, bytearray()  # stays fast with many small pieces
         while True:
             final, opcode, data = await self.read_frame()
 
@@ -99,7 +99,7 @@ class Connection:
             if len(parts) > MAX_MESSAGE:
                 raise ProtocolError(1009)
             if final:
-                return parts.decode() if kind == TEXT else parts
+                return parts.decode() if kind == TEXT else bytes(parts)
 
     async def receive(self):
         if self.peer_closed:

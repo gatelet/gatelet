@@ -20,6 +20,8 @@ from gatelet import App, load_env, render
 from gatelet import cli, secrets
 from gatelet.db import connect, to_percent_style, url_from_env
 from gatelet.logs import DailyFileHandler
+from gatelet.params import CONVERTERS
+from gatelet.security import allowed_hosts
 from gatelet.server import free_port, handle_client
 from gatelet.websocket import accept_key
 
@@ -186,6 +188,10 @@ class ServerTests(unittest.TestCase):
         _, reader = self.open("rubbish\r\n\r\n")
         self.assertIn(b"400", reader.readline())
 
+    def test_line_break_in_method_is_refused(self):
+        _, reader = self.open("GET\nFAKE / HTTP/1.1\r\nHost: here\r\n\r\n")
+        self.assertIn(b"400", reader.readline())
+
     def test_websocket_echo(self):
         sock, reader = self.upgrade()
         self.assertIn(b"101", reader.readline())
@@ -274,6 +280,45 @@ class CommandTests(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "gatelet new"):
             cli.main(["run"])
         os.chdir(old)
+
+
+class SecurityTests(unittest.TestCase):
+    def setUp(self):
+        logging.getLogger("gatelet").setLevel(logging.CRITICAL)
+        self.app = App()
+        self.app.hosts = allowed_hosts("127.0.0.1")
+        self.app.get("/data")(lambda: 1)
+        self.app.post("/data")(lambda: 1)
+
+    def status(self, method, **headers):
+        headers = {name.replace("_", "-"): value for name, value in headers.items()}
+        return asyncio.run(self.app.respond(method, "/data", "", headers))[0]
+
+    def test_unknown_host_is_refused(self):
+        self.assertEqual(self.status("GET", host="evil.com:8000"), 403)
+        self.assertEqual(self.status("GET", host="[bad"), 403)
+        for host in ("127.0.0.1:8000", "localhost", "[::1]:8000", "shop.localhost:8000"):
+            self.assertEqual(self.status("GET", host=host), 200, host)
+
+    def test_allowed_hosts_setting(self):
+        with mock.patch.dict(os.environ, {"ALLOWED_HOSTS": "shop.example.com"}):
+            self.app.hosts = allowed_hosts("0.0.0.0")
+        self.assertEqual(self.status("GET", host="shop.example.com"), 200)
+        self.assertEqual(self.status("GET", host="evil.com"), 403)
+
+    def test_post_from_another_website_is_refused(self):
+        host = "127.0.0.1:8000"
+        own, other = f"http://{host}", "http://evil.com"
+        self.assertEqual(self.status("POST", host=host, origin=other), 403)
+        self.assertEqual(self.status("POST", host=host, sec_fetch_site="cross-site"), 403)
+        self.assertEqual(self.status("POST", host=host, origin="http://["), 403)
+        self.assertEqual(self.status("POST", host=host, origin=own), 200)
+        self.assertEqual(self.status("POST", host=host), 200)  # curl and other servers
+
+    def test_nan_and_infinity_are_refused(self):
+        for text in ("nan", "inf", "-inf", "1e999"):
+            with self.assertRaises(ValueError):
+                CONVERTERS[float](text)
 
 
 class PortTests(unittest.TestCase):

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.3
+
+Security fixes. Please upgrade.
+
+- An app on your own computer answers only to local names, so a website cannot
+  read it by pointing its own name at your computer. Add other names, such as a
+  tunnel's, to `ALLOWED_HOSTS`.
+- POST requests sent by pages on other websites are refused.
+- Many tiny WebSocket pieces can no longer keep the server busy.
+- A request can no longer write fake lines in the log.
+- `float` values refuse `nan` and `inf`.
+- Replies tell browsers not to guess the content type, and not to show the app
+  inside another website.
+
 ## 0.3.2
 
 - If the port is in use, the app starts on the next free one and shows it.

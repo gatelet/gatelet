@@ -1,4 +1,5 @@
 """Turn the text in a URL into typed function arguments."""
+import math
 
 
 def to_bool(text):
@@ -8,7 +9,14 @@ def to_bool(text):
     return values[text.lower()]
 
 
-CONVERTERS = {str: str, int: int, float: float, bool: to_bool}
+def to_float(text):
+    number = float(text)
+    if not math.isfinite(number):  # "nan" and "inf" slip past checks such as price < 0
+        raise ValueError
+    return number
+
+
+CONVERTERS = {str: str, int: int, float: to_float, bool: to_bool}
 
 
 def read_params(params, raw):

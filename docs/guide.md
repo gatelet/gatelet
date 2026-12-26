@@ -177,6 +177,7 @@ Gatelet reads a `.env` file from the folder you run it in. Read any value with `
 |---|---|---|
 | `HOST` | `127.0.0.1` | Address of the built-in server |
 | `PORT` | `8000` | Port of the built-in server |
+| `ALLOWED_HOSTS` | local names | Names the app answers to, such as `shop.example.com` |
 | `THREADS` | `20` | Threads for normal functions |
 | `DATABASE_URL` | none | Whole database URL; replaces all `DB_` values |
 | `DB_TYPE` | none | `sqlite`, `postgresql`, `mysql`, `mssql`, `mongodb` or `redis` |
@@ -238,6 +239,22 @@ Register functions from other files without the `@`:
 app.get("/products")(product_controller.index)
 ```
 
+## Security
+
+Gatelet does these for you:
+
+- An app on `127.0.0.1` answers only to `localhost` and `127.0.0.1`. If you use a tunnel such as ngrok, add its name to `ALLOWED_HOSTS` in `.env`.
+- POST requests and WebSockets from pages on other websites are refused. Programs such as `curl`, Postman and other servers still work.
+- Other websites cannot show your app inside a frame.
+- Values in HTML pages are escaped, and values passed with `?` cannot change your SQL.
+
+You need to do these:
+
+- Add your own login check. Gatelet has none, so anyone who can open the app can use every API.
+- If you set `HOST=0.0.0.0`, everyone on your network can open the app. Set `ALLOWED_HOSTS` as well.
+- Never use a value from the URL directly as a file name. It can contain `..` and reach other folders.
+- Never put a value in a link's `href` unless you check that it starts with `https://` or `/`.
+
 ## Run it on a server
 
 The built-in server is for development. Gatelet follows the ASGI standard, so an ASGI server can run it:
@@ -257,6 +274,8 @@ Gatelet has no login, CORS or request limits yet. Do not put it on the public in
 - **`ModuleNotFoundError: gatelet`**: activate the virtual environment where you installed it.
 - **`Run: pip install ...`**: the database or cloud driver is missing. Run the command shown.
 - **A change in `.env` has no effect**: check that the same name is not set as a system variable.
+- **403 Unknown host**: add the name you use in the browser to `ALLOWED_HOSTS` in `.env`.
+- **403 Refused: sent by another website**: the page that sent the request has a different address or port. Serve it from the same address, or send the request through your page's own server.
 - **405 Method not allowed**: the path exists, but for the other method.
 - **The app is not on port 8000**: another program uses it, often an earlier `gatelet run`. Open the address in the terminal, or stop the other program.
 - **A new `HOST` or `PORT` in `.env` has no effect**: stop the app with Ctrl+C and run it again.

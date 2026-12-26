@@ -2,6 +2,7 @@
 import asyncio
 import errno
 import os
+import re
 import socket
 from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
@@ -20,6 +21,8 @@ async def read_request(reader):
     head = await reader.readuntil(b"\r\n\r\n")
     request_line, *header_lines = head.decode("latin-1").split("\r\n")
     method, target, _version = request_line.split(" ")
+    if not re.fullmatch("[A-Z]+", method):  # a line break here could fake a log line
+        raise ValueError("bad method")
 
     headers = {}
     for line in header_lines:
@@ -79,13 +82,14 @@ async def handle_client(app, reader, writer):
         else:
             if is_websocket(method, headers):
                 return await handle_websocket(app, reader, writer, path, query, headers)
-            status, content_type, body = await app.respond(method, path, query)
+            status, content_type, body = await app.respond(method, path, query, headers)
 
         head = (
             f"HTTP/1.1 {status} {HTTPStatus(status).phrase}\r\n"
             f"Content-Type: {content_type}\r\n"
             f"Content-Length: {len(body)}\r\n"
-            "Connection: close\r\n\r\n"
+            + "".join(f"{name}: {value}\r\n" for name, value in app.safety_headers.items())
+            + "Connection: close\r\n\r\n"
         )
         writer.write(head.encode() + body)
         await writer.drain()
