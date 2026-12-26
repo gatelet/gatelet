@@ -29,6 +29,7 @@ app/controllers/   connects the two
 
 - To use the current folder, run `gatelet new .`. Files that exist are never replaced.
 - To change the address, use `gatelet run --port 9000`, or set `PORT` in `.env`.
+- If the port is in use, Gatelet takes the next free one, such as 8001. The terminal shows the address to open.
 - The app restarts when a `.py`, `.html` or `.env` file changes. Use `gatelet run --no-reload` to stop that.
 - If the `gatelet` command is not found, use `python -m gatelet` in its place.
 
@@ -257,4 +258,5 @@ Gatelet has no login, CORS or request limits yet. Do not put it on the public in
 - **`Run: pip install ...`**: the database or cloud driver is missing. Run the command shown.
 - **A change in `.env` has no effect**: check that the same name is not set as a system variable.
 - **405 Method not allowed**: the path exists, but for the other method.
-- **The port is in use**: set another `PORT` in `.env`.
+- **The app is not on port 8000**: another program uses it, often an earlier `gatelet run`. Open the address in the terminal, or stop the other program.
+- **A new `HOST` or `PORT` in `.env` has no effect**: stop the app with Ctrl+C and run it again.

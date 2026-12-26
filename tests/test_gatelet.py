@@ -20,7 +20,7 @@ from gatelet import App, load_env, render
 from gatelet import cli, secrets
 from gatelet.db import connect, to_percent_style, url_from_env
 from gatelet.logs import DailyFileHandler
-from gatelet.server import handle_client
+from gatelet.server import free_port, handle_client
 from gatelet.websocket import accept_key
 
 app = App()
@@ -274,6 +274,19 @@ class CommandTests(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "gatelet new"):
             cli.main(["run"])
         os.chdir(old)
+
+
+class PortTests(unittest.TestCase):
+    def test_next_port_when_one_is_in_use(self):
+        with socket.socket() as other:
+            other.bind(("127.0.0.1", 0))
+            other.listen()
+            used = other.getsockname()[1]
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                port = free_port("127.0.0.1", used)
+            self.assertGreater(port, used)
+            self.assertIn(f"Port {used} is not available, using {port} instead", output.getvalue())
 
 
 class ReloadTests(unittest.TestCase):

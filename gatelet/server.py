@@ -1,5 +1,8 @@
 """An async development server built from the standard library."""
 import asyncio
+import errno
+import os
+import socket
 from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 from urllib.parse import unquote, urlsplit
@@ -9,6 +12,7 @@ from .websocket import Connection, WebSocket, accept_key
 
 MAX_BODY = 1_000_000  # bytes
 TIMEOUT = 10  # seconds to receive a request
+PORT_TRIES = 20
 
 
 async def read_request(reader):
@@ -91,6 +95,30 @@ async def handle_client(app, reader, writer):
         writer.close()
 
 
+def is_free(host, port):
+    for family, kind, _, _, address in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM):
+        with socket.socket(family, kind) as probe:
+            if os.name == "posix":  # allow a port that was closed a moment ago
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                probe.bind(address)
+            except OSError as error:
+                if error.errno in (errno.EADDRINUSE, errno.EACCES):
+                    return False
+                raise
+    return True
+
+
+def free_port(host, port):
+    """Return this port, or the next free one if another program uses it."""
+    for number in range(port, min(port + PORT_TRIES, 65536)):
+        if is_free(host, number):
+            if number != port:
+                print(f"Port {port} is not available, using {number} instead", flush=True)
+            return number
+    raise SystemExit(f"No free port found from {port} to {number}. Try another one with --port.")
+
+
 async def main(app, host, port, threads):
     asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(threads))
     server = await asyncio.start_server(
@@ -106,6 +134,7 @@ async def main(app, host, port, threads):
 
 
 def serve(app, host, port, threads):
+    port = free_port(host, port)
     try:
         asyncio.run(main(app, host, port, threads))
     except KeyboardInterrupt:

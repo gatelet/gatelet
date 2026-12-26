@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- If the port is in use, the app starts on the next free one and shows it.
+
 ## 0.3.1
 
 - Swagger UI at `/docs`, made from your routes. The OpenAPI file is at

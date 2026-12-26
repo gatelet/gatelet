@@ -1,11 +1,13 @@
 """The "gatelet" command: create a project and run it."""
 import argparse
 import importlib
+import os
 import sys
 from pathlib import Path
 
 from . import system_env
 from .reload import run_with_reload
+from .server import free_port
 from .starter import FILES
 
 
@@ -34,9 +36,11 @@ def run(host=None, port=None, reload=True):
     if not Path("main.py").is_file():
         sys.exit("There is no main.py in this folder. Create a project with: gatelet new myapp")
     if reload:
+        # Choose the port once, so the address stays the same after a restart
+        host = host or os.getenv("HOST", "127.0.0.1")
+        port = free_port(host, int(port or os.getenv("PORT", 8000)))
         command = [sys.executable, "-m", "gatelet", "run", "--no-reload"]
-        command += ["--host", host] if host else []
-        command += ["--port", str(port)] if port else []
+        command += ["--host", host, "--port", str(port)]
         # system_env has no .env values, so the app reads a changed .env again
         return run_with_reload(command, system_env)
     sys.path.insert(0, str(Path.cwd()))
