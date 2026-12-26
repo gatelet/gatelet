@@ -83,6 +83,48 @@ SECRET_KEY=$new_key
 # Daily log files: logs/YYYY-MM-DD.log
 LOG_ENABLED=false
 ''',
+    ".env.example": '''\
+# Every setting Gatelet reads. Copy what you need into .env and fill it in.
+# Never put real passwords or keys in this file: it goes into Git, and .env does not.
+# A line that starts with # is off. Its value shows the default or an example.
+
+# Needed for login (login=True and make_token). At least 32 characters.
+# "gatelet new" and "gatelet run" make one in .env for you. On a server, make one with:
+#   python -c "import secrets; print(secrets.token_hex(32))"
+SECRET_KEY=
+
+# The built-in server
+HOST=127.0.0.1
+PORT=8000
+THREADS=20
+
+# Names your app answers to, needed for your own domain
+# ALLOWED_HOSTS=shop.example.com,www.shop.example.com
+
+# Database: one URL, or the DB_ settings below. Without them, "gatelet add" uses app.db (SQLite).
+# DATABASE_URL=postgresql://user:password@localhost:5432/mydb
+# DB_TYPE is sqlite, postgresql, mysql, mssql, mongodb or redis
+# DB_TYPE=postgresql
+# DB_HOST=localhost
+# DB_PORT=5432
+# DB_NAME=mydb
+# DB_USER=
+# DB_PASSWORD=
+# DB_OPTIONS=sslmode=require
+
+# Logs: one file per day in LOG_DIR. LOG_KEEP_DAYS=0 keeps all files.
+LOG_ENABLED=false
+# LOG_DIR=logs
+# LOG_LEVEL=INFO
+# LOG_KEEP_DAYS=0
+
+# Cloud secrets: env (none), aws or azure
+# SECRETS_SOURCE=env
+# AWS_SECRET_NAME=my-app/prod
+# AWS_REGION=ap-south-1
+# AZURE_VAULT_URL=https://my-vault.vault.azure.net
+# AZURE_SECRET_NAMES=DB-USER,DB-PASSWORD
+''',
     ".gitignore": '''\
 .env
 .venv/

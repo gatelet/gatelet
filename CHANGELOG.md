@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.1
+
+- `gatelet run` adds a new `SECRET_KEY` to `.env` when your app uses login and
+  has none, so older projects can use login without extra steps. On a server you
+  still set it yourself.
+- New projects get `.env.example`, a list of every setting that is safe to put
+  in Git. In an older project, run `gatelet env` to create it.
+- `.env`: a value that is only a comment, such as `NAME= # note`, is empty.
+
 ## 0.6.0
 
 Faster, and it helps you write fast code.

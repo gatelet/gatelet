@@ -24,7 +24,8 @@ app/routes.py      every URL
 app/models/        data and rules
 app/views/         HTML pages
 app/controllers/   connects the two
-.env               settings
+.env               your settings, kept out of Git
+.env.example       a list of every setting
 ```
 
 - To use the current folder, run `gatelet new .`. Files that exist are never replaced.
@@ -232,7 +233,7 @@ def me(user: str):
 
 - `login=True` refuses anyone without a valid token, with status 401. The `user` parameter comes from the token, never from the URL.
 - Send the token in a header: `Authorization: Bearer <token>`. In Swagger, click **Authorize** and paste it.
-- Tokens need `SECRET_KEY` in `.env`. `gatelet new` makes one for you. For an older project, run `python -c "import secrets; print(secrets.token_hex(32))"` and add the result.
+- Tokens need `SECRET_KEY` in `.env`. `gatelet new` makes one for you, and `gatelet run` adds one if it is missing. On a server, make one with `python -c "import secrets; print(secrets.token_hex(32))"` and set it yourself.
 - Send passwords in the body, not in the URL, and use HTTPS outside your own computer.
 - A token works until it expires. Changing `SECRET_KEY` logs everyone out.
 - WebSockets have no `login=True` yet, and Gatelet does not limit how often someone can guess a password.
@@ -299,7 +300,9 @@ Gatelet reads a `.env` file from the folder you run it in. Read any value with `
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | none | Database name and login |
 | `DB_OPTIONS` | none | Added to the URL, such as `sslmode=require` |
 
-The database settings are used when you call `url_from_env()`. Keep `.env` out of Git.
+The database settings are used when you call `url_from_env()`.
+
+`.env.example` lists every setting. Put it in Git so other people know what to fill in, but never put real passwords in it. Keep `.env` itself out of Git. For a project made before 0.6.1, run `gatelet env` to create the example file.
 
 ## Cloud secrets
 
@@ -392,7 +395,7 @@ Gatelet has no CORS or request limits yet. Do not put it on the public internet 
 - **A change in `.env` has no effect**: check that the same name is not set as a system variable.
 - **403 Unknown host**: add the name you use in the browser to `ALLOWED_HOSTS` in `.env`.
 - **403 Refused: sent by another website**: the page that sent the request has a different address or port. Serve it from the same address, or send the request through your page's own server.
-- **Login needs SECRET_KEY**: add it to `.env`, as shown in the Login section.
+- **Login needs SECRET_KEY**: `gatelet run` adds it to `.env` for you from version 0.6.1. On a server, or if yours is shorter than 32 characters, set it as shown in the Login section.
 - **A script on a page does not run**: move code out of `onclick="..."` and into a `<script>` in the template.
 - **405 Method not allowed**: the path exists, but for the other method.
 - **The app is not on port 8000**: another program uses it, often an earlier `gatelet run`. Open the address in the terminal, or stop the other program.

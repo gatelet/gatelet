@@ -10,6 +10,8 @@ import os
 import secrets
 import time
 
+from .env import add_setting
+
 # Slow on purpose: about 0.2 seconds and 32 MB for each guess.
 COST, BLOCK, PARALLEL = 2**15, 8, 3
 MAX_PASSWORD = 1000  # characters
@@ -54,6 +56,11 @@ def check_password(password, saved):
 
 def secret_key():
     key = os.getenv("SECRET_KEY", "")
+    if not key and os.getenv("GATELET_TIPS") == "1":  # only in "gatelet run", never on a server
+        new = secrets.token_hex(32)
+        if add_setting("SECRET_KEY", new):
+            os.environ["SECRET_KEY"] = key = new
+            print("Login needs a SECRET_KEY, so a new one was added to .env", flush=True)
     if len(key) < 32:
         raise RuntimeError(
             "Login needs SECRET_KEY in .env, with 32 characters or more. Make one with: "

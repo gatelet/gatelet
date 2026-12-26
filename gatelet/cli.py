@@ -36,6 +36,17 @@ def new(folder):
     print("  gatelet run")
 
 
+def env():
+    """Write .env.example, for projects made before it was part of "gatelet new"."""
+    file = Path(".env.example")
+    if not Path("main.py").is_file():
+        sys.exit("There is no main.py in this folder. Go to your project folder first.")
+    if file.exists():
+        sys.exit("Nothing was created. .env.example already exists.")
+    file.write_text(FILES[".env.example"], encoding="utf-8")
+    print("Created .env.example. Copy the settings you need into .env")
+
+
 def run(host=None, port=None, reload=True):
     """Run the "app" in main.py of the current folder."""
     if not Path("main.py").is_file():
@@ -73,6 +84,8 @@ def main(argv=None):
     add_command = commands.add_parser("add", help="create a model, view and controller")
     add_command.add_argument("name", nargs="?", help="such as product")
 
+    commands.add_parser("env", help="create .env.example, a list of all settings")
+
     commands.add_parser("check", help="show how to make your code faster")
 
     run_command = commands.add_parser("run", help="run the project in this folder")
@@ -88,6 +101,8 @@ def main(argv=None):
         new(args.folder)
     elif args.command == "add":
         add(args.name or input("Name, such as product: "))
+    elif args.command == "env":
+        env()
     elif args.command == "check":
         check()
     else:

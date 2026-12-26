@@ -5,6 +5,7 @@ import io
 import json
 import logging
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -20,11 +21,13 @@ from unittest import mock
 from gatelet import App, check_password, hash_password, load_env, make_token, render
 from gatelet import auth, cli, secrets
 from gatelet.db import connect, to_percent_style, url_from_env
+from gatelet.env import add_setting, read_text
 from gatelet.logs import DailyFileHandler
 from gatelet.params import CONVERTERS
 from gatelet.security import allowed_hosts
 from gatelet.scaffold import connect_routes, plural_of
 from gatelet.server import free_port, handle_client
+from gatelet.starter import FILES
 from gatelet.tips import find_tips
 from gatelet.websocket import accept_key
 
@@ -364,6 +367,32 @@ class CommandTests(unittest.TestCase):
             "import x\ndef register(app):\n  pass\n  a\n  b\n\n\ny = 1\n",
         )
 
+    def test_env_example_has_every_setting(self):
+        root = Path(__file__).parent.parent
+        example = FILES[".env.example"]
+        self.assertEqual((root / ".env.example").read_text(encoding="utf-8"), example)
+        used = set()
+        for file in (root / "gatelet").glob("*.py"):
+            used |= set(re.findall(r'getenv\("([A-Z_]+)"', file.read_text(encoding="utf-8")))
+        used |= {"AWS_SECRET_NAME", "AZURE_VAULT_URL"}
+        used -= {"GATELET_TIPS", "SECRETS"}  # internal, and an older style
+        self.assertEqual(set(re.findall(r"^(?:# )?([A-Z_]+)=", example, re.MULTILINE)), used)
+
+    def test_env_command_adds_the_example_once(self):
+        self.new()
+        file = self.project / ".env.example"
+        self.assertRegex(file.read_text(), r"(?m)^SECRET_KEY=$")  # no real key
+        file.unlink()
+        folder = os.getcwd()
+        self.addCleanup(os.chdir, folder)
+        os.chdir(self.project)
+        with contextlib.redirect_stdout(io.StringIO()):
+            cli.main(["env"])
+        self.assertEqual(file.read_text(encoding="utf-8"), FILES[".env.example"])
+        with self.assertRaises(SystemExit):
+            cli.main(["env"])
+        os.chdir(folder)
+
     def test_plural(self):
         for name, plural in (("product", "products"), ("category", "categories"),
                              ("box", "boxes"), ("day", "days"), ("news", "news")):
@@ -500,6 +529,40 @@ class LoginTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"SECRET_KEY": "short"}):
             with self.assertRaises(RuntimeError):
                 App().get("/me", login=True)(lambda: 1)
+
+    def test_run_adds_a_missing_secret_key(self):
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, ".env").write_text("PORT=8000")
+            code = "from gatelet import App; App().get('/me', login=True)(lambda: 1)"
+            root = str(Path(__file__).parent.parent)
+            env = {**os.environ, "PYTHONPATH": root}
+            del env["SECRET_KEY"]
+
+            def start(**more):
+                return subprocess.run([sys.executable, "-c", code], cwd=folder, text=True,
+                                      capture_output=True, env={**env, **more})
+
+            self.assertIn("Login needs SECRET_KEY", start().stderr)  # not on a server
+            self.assertIn("was added", start(GATELET_TIPS="1").stdout)
+            text = Path(folder, ".env").read_text()
+            self.assertRegex(text, r"^PORT=8000\nSECRET_KEY=[0-9a-f]{64}\n$")
+            result = start(GATELET_TIPS="1")
+            self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
+            self.assertEqual(Path(folder, ".env").read_text(), text)
+
+    def test_add_setting(self):
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder, ".env")
+            for old, new in (
+                (None, "KEY=v\n"), ("A=1\r\n", "A=1\r\nKEY=v\n"),
+                ("KEY= # empty\nB=2\n", "KEY=v\nB=2\n"), ("#KEY=1\n", "#KEY=1\nKEY=v\n"),
+            ):
+                if old is not None:
+                    file.write_bytes(old.encode("utf-16"))  # as Windows PowerShell saves it
+                self.assertTrue(add_setting("KEY", "v", file))
+                self.assertEqual(read_text(file), new)
+            self.assertFalse(add_setting("KEY", "other", file))
+            self.assertEqual(read_text(file), new)
 
 
 class BodyTests(unittest.TestCase):
