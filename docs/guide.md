@@ -8,9 +8,32 @@ pip install gatelet
 
 The core installs no other packages. Add a driver only when you need it, for example `pip install "gatelet[postgres]"`. The names are `postgres`, `mysql`, `mssql`, `mongodb`, `redis`, `aws`, `azure`, `server` and `all`.
 
-## Your first app
+## Start a project
 
-Save this as `main.py`, then run `python main.py`.
+```bash
+gatelet new myapp
+cd myapp
+gatelet run
+```
+
+Open `http://127.0.0.1:8000`. You get these files:
+
+```text
+main.py            starts the app
+app/routes.py      every URL
+app/models/        data and rules
+app/views/         HTML pages
+app/controllers/   connects the two
+.env               settings
+```
+
+- To use the current folder, run `gatelet new .`. Files that exist are never replaced.
+- To change the address, use `gatelet run --port 9000`, or set `PORT` in `.env`.
+- If the `gatelet` command is not found, use `python -m gatelet` in its place.
+
+## Or use one file
+
+Save this as `main.py`, then run `gatelet run`.
 
 ```python
 from gatelet import App
@@ -183,15 +206,7 @@ Query strings are not logged by the built-in server. Error details can still con
 
 ## Arrange a bigger app
 
-The Gatelet repository includes a sample app in the MVC style:
-
-```text
-main.py            starts the app
-app/routes.py      every URL
-app/models/        data and rules
-app/views/         HTML pages
-app/controllers/   connects the two
-```
+`gatelet new` uses the MVC style: models hold data, views show it, and controllers connect the two. The Gatelet repository has a larger sample with a database and WebSockets.
 
 Register functions from other files without the `@`:
 
@@ -214,6 +229,7 @@ Gatelet has no login, CORS or request limits yet. Do not put it on the public in
 
 ## Problems and fixes
 
+- **There is no `main.py`**: `pip install` adds only the framework. Run `gatelet new myapp` to create a project.
 - **`ModuleNotFoundError: gatelet`**: activate the virtual environment where you installed it.
 - **`Run: pip install ...`**: the database or cloud driver is missing. Run the command shown.
 - **A change in `.env` has no effect**: restart, and check that the same name is not set as a system variable.

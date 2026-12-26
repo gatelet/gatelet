@@ -1,9 +1,12 @@
 """Run with: python -m unittest"""
 import asyncio
+import contextlib
+import io
 import json
 import logging
 import os
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -13,7 +16,7 @@ from pathlib import Path
 from unittest import mock
 
 from gatelet import App, load_env, render
-from gatelet import secrets
+from gatelet import cli, secrets
 from gatelet.db import connect, to_percent_style, url_from_env
 from gatelet.logs import DailyFileHandler
 from gatelet.server import handle_client
@@ -188,6 +191,48 @@ class FileTests(unittest.TestCase):
             handler.emit(record)
         handler.close()
         self.assertEqual(len(list(self.folder.glob("*.log"))), 2)
+
+
+class CommandTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.project = Path(folder.name) / "shop"
+
+    def new(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            cli.main(["new", str(self.project)])
+
+    def test_new_project_answers_requests(self):
+        self.new()
+        code = (
+            "import asyncio, main\n"
+            "for path in ('/', '/hello/Asha'):\n"
+            "    print(asyncio.run(main.app.respond('GET', path, ''))[0])"
+        )
+        root = str(Path(__file__).parent.parent)
+        result = subprocess.run(
+            [sys.executable, "-c", code], cwd=self.project, capture_output=True,
+            text=True, env={**os.environ, "PYTHONPATH": root},
+        )
+        self.assertEqual(result.stdout.split(), ["200", "200"], result.stderr)
+
+    def test_new_never_replaces_files(self):
+        self.project.mkdir()
+        (self.project / "main.py").write_text("mine")
+        with self.assertRaises(SystemExit):
+            self.new()
+        self.assertEqual((self.project / "main.py").read_text(), "mine")
+        self.assertEqual(len(list(self.project.iterdir())), 1)
+
+    def test_run_without_a_project(self):
+        self.project.mkdir()
+        old = os.getcwd()
+        self.addCleanup(os.chdir, old)
+        os.chdir(self.project)
+        with self.assertRaisesRegex(SystemExit, "gatelet new"):
+            cli.main(["run"])
+        os.chdir(old)
 
 
 class DatabaseTests(unittest.TestCase):

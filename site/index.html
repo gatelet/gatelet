@@ -25,7 +25,7 @@
 <div class="in">
 <h1>A small Python web framework that checks every value at the gate</h1>
 <div><p>Write a function, give its values types, and Gatelet does the rest. The core needs only Python.</p>
-<div class="get"><code>pip install gatelet</code><a href="docs.html">Read the guide</a></div></div>
+<div class="get"><code>pip install gatelet<br>gatelet new myapp</code><a href="docs.html">Read the guide</a></div></div>
 </div>
 <svg viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A blue garden gate in a yellow wall. A card saying times=2 has passed through. A card saying times=abc is stopped outside with the message must be int.">
 <defs>
@@ -73,7 +73,7 @@
 </style>
 <section class="band first"><div class="in">
 <div><h2>A working app in eight lines of code</h2>
-<p>Save it as <code>main.py</code>, run <code>python main.py</code>, then open these on port 8000.</p>
+<p>Save it as <code>main.py</code>, run <code>gatelet run</code>, then open these on port 8000.</p>
 <ul class="try"><li><b>/hello/World?times=2</b>A JSON reply, with <code>times</code> already an <code>int</code>.</li><li><b>/hello/World?times=abc</b>Status 422. Your function never runs.</li></ul></div>
 <pre><code>from gatelet import App
 

@@ -10,7 +10,17 @@ A small Python web framework. The core needs only Python 3.9 or newer, with no o
 pip install gatelet
 ```
 
-## Your first app
+## Start a project
+
+```bash
+gatelet new myapp
+cd myapp
+gatelet run
+```
+
+Open <http://127.0.0.1:8000>. Add your URLs in `app/routes.py`. To use the current folder instead, run `gatelet new .`.
+
+## Or use one file
 
 Save this as `main.py`:
 
@@ -29,7 +39,7 @@ if __name__ == "__main__":
     app.run()
 ```
 
-Run `python main.py`, then open <http://127.0.0.1:8000/hello/World?times=2>.
+Run `gatelet run`, then open <http://127.0.0.1:8000/hello/World?times=2>.
 
 Try `?times=abc` too. Gatelet replies with status 422 and `{"errors": {"times": "must be int"}}`, and your function is never called.
 

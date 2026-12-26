@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gatelet"
-version = "0.1.0"
+version = "0.2.0"
 description = "A tiny web framework with async, threads and WebSocket support"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -23,6 +23,9 @@ dependencies = []   # the core needs only Python
 Homepage = "https://gatelet.github.io/"
 Source = "https://github.com/gatelet/gatelet"
 Changelog = "https://github.com/gatelet/gatelet/blob/main/CHANGELOG.md"
+
+[project.scripts]
+gatelet = "gatelet.cli:main"
 
 [project.optional-dependencies]
 postgres = ["psycopg[binary]"]

@@ -1,0 +1,56 @@
+"""The "gatelet" command: create a project and run it."""
+import argparse
+import importlib
+import sys
+from pathlib import Path
+
+from .starter import FILES
+
+
+def new(folder):
+    """Write the starter files. Never replaces a file that exists."""
+    root = Path(folder)
+    if root.exists() and not root.is_dir():
+        sys.exit(f"{folder} is a file. Choose another name.")
+    existing = [name for name in FILES if (root / name).exists()]
+    if existing:
+        sys.exit(f"Nothing was created. These files already exist: {', '.join(existing)}")
+
+    for name, text in FILES.items():
+        file = root / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(text, encoding="utf-8")
+
+    print(f"Created a Gatelet project in {root.resolve()}\n\nNext:")
+    if root.resolve() != Path.cwd():
+        print(f'  cd "{folder}"' if " " in folder else f"  cd {folder}")
+    print("  gatelet run")
+
+
+def run(host=None, port=None):
+    """Run the "app" in main.py of the current folder."""
+    if not Path("main.py").is_file():
+        sys.exit("There is no main.py in this folder. Create a project with: gatelet new myapp")
+    sys.path.insert(0, str(Path.cwd()))
+    app = getattr(importlib.import_module("main"), "app", None)
+    if app is None:
+        sys.exit("main.py needs a line such as: app = App()")
+    app.run(host=host, port=port)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="gatelet", description="The Gatelet web framework")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    new_command = commands.add_parser("new", help="create a project")
+    new_command.add_argument("folder", help="folder name, or . for this folder")
+
+    run_command = commands.add_parser("run", help="run the project in this folder")
+    run_command.add_argument("--host")
+    run_command.add_argument("--port", type=int)
+
+    args = parser.parse_args(argv)
+    if args.command == "new":
+        new(args.folder)
+    else:
+        run(args.host, args.port)
