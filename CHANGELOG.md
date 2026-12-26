@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0
+## 0.3.1
 
 - Swagger UI at `/docs`, made from your routes. The OpenAPI file is at
   `/openapi.json`. Turn both off with `App(docs=False)`.

@@ -287,7 +287,7 @@ class ReloadTests(unittest.TestCase):
                 port = s.getsockname()[1]
             process = subprocess.Popen(
                 [sys.executable, "-m", "gatelet", "run", "--port", str(port)], cwd=folder,
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                 env={**os.environ, "PYTHONPATH": str(Path(__file__).parent.parent)},
             )
             try:
@@ -298,7 +298,10 @@ class ReloadTests(unittest.TestCase):
                 main.write_text("raise SystemExit")  # ends the app itself on every system
                 self.wait_until_closed(port)
                 process.terminate()
-                process.wait()
+                # The output ends only when the restarted app has exited too.
+                # Until then, Windows cannot delete the folder it runs in.
+                process.communicate(timeout=20)
+                time.sleep(0.2)
 
     def read(self, port):
         url = f"http://127.0.0.1:{port}/openapi.json"
