@@ -2,7 +2,7 @@
 
 A small Python web framework. The core needs only Python 3.9 or newer, with no other packages.
 
-> **Early version (0.4.x).** Good for learning, prototypes and internal tools. It has no middleware or request limits yet, so it is not ready for a public production site.
+> **Early version (0.5.x).** Good for learning, prototypes and internal tools. It has no middleware or request limits yet, so it is not ready for a public production site.
 
 ## Install
 
@@ -20,7 +20,7 @@ cd myapp
 gatelet run
 ```
 
-Open <http://127.0.0.1:8000>. Add your URLs in `app/routes.py`. The app restarts by itself when you save, and <http://127.0.0.1:8000/docs> lists every API so you can try it. To use the current folder instead, run `gatelet new .`.
+Open <http://127.0.0.1:8000>. Add your URLs in `app/routes.py`. The app restarts by itself when you save, and <http://127.0.0.1:8000/docs> lists every API so you can try it. Run `gatelet add product` to create a model, a view and a controller together. To use the current folder instead, run `gatelet new .`.
 
 ## Or use one file
 

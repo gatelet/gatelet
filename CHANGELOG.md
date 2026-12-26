@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- `gatelet add product` creates a model, a view and a controller, and connects
+  them in `app/routes.py`. Files that exist are never replaced.
+
 ## 0.4.0
 
 - XSS: values in HTML pages can no longer run as code. Links such as

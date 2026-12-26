@@ -33,6 +33,30 @@ app/controllers/   connects the two
 - The app restarts when a `.py`, `.html` or `.env` file changes. Use `gatelet run --no-reload` to stop that.
 - If the `gatelet` command is not found, use `python -m gatelet` in its place.
 
+## Add a controller, model and view
+
+Run one command in your project folder:
+
+```bash
+gatelet add product
+```
+
+It creates these files, and connects them in `app/routes.py`:
+
+```text
+app/models/product.py                    reads and saves the data
+app/views/product.html                   the page
+app/controllers/product_controller.py    connects the two
+app/database.py                          only if you have none yet
+```
+
+If the app is running, it restarts by itself. Then open:
+
+- `/products` for a page with a form to add one
+- `/docs` to try the `GET` and `POST` APIs at `/api/products`
+
+The data is saved in an SQLite file named `app.db`, or in the database you set in `.env`. The new model has only a `name`, so add your own columns to the three files. If you change a table that already exists, change it in the database too. Files that exist are never replaced.
+
 ## Or use one file
 
 Save this as `main.py`, then run `gatelet run`.

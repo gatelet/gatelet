@@ -22,6 +22,7 @@ from gatelet.db import connect, to_percent_style, url_from_env
 from gatelet.logs import DailyFileHandler
 from gatelet.params import CONVERTERS
 from gatelet.security import allowed_hosts
+from gatelet.scaffold import connect_routes, plural_of
 from gatelet.server import free_port, handle_client
 from gatelet.websocket import accept_key
 
@@ -269,6 +270,54 @@ class CommandTests(unittest.TestCase):
             text=True, env={**os.environ, "PYTHONPATH": root},
         )
         self.assertEqual(result.stdout.split(), ["200", "200"], result.stderr)
+
+    def test_add_creates_a_working_page_and_api(self):
+        self.new()
+        root = str(Path(__file__).parent.parent)
+
+        def python(*args):
+            return subprocess.run(
+                [sys.executable, *args], cwd=self.project, capture_output=True, text=True,
+                env={**os.environ, "PYTHONPATH": root},
+            )
+
+        for name in ("product", "Order"):  # ORDER is a word in SQL
+            result = python("-m", "gatelet", "add", name)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        code = (
+            "import asyncio, main\n"
+            "form = {'content-type': 'application/x-www-form-urlencoded'}\n"
+            "def call(method, path, body=b''):\n"
+            "    print(asyncio.run(main.app.respond(method, path, '', form, body))[2].decode())\n"
+            "call('POST', '/api/products', b'name=Red+pen')\n"
+            "call('GET', '/api/products')\n"
+            "call('GET', '/products')\n"
+            "call('GET', '/api/orders')\n"
+            "call('GET', '/hello/Asha')"
+        )
+        result = python("-c", code)
+        for text in ('{"products": [{"id": 1, "name": "Red pen"}]}', "<p>Red pen</p>",
+                     '{"orders": []}', "Hello Asha"):
+            self.assertIn(text, result.stdout, result.stderr)
+
+        before = (self.project / "app" / "routes.py").read_text()
+        self.assertIn("already exist", python("-m", "gatelet", "add", "product").stderr)
+        self.assertIn("Use letters", python("-m", "gatelet", "add", "../x").stderr)
+        self.assertEqual((self.project / "app" / "routes.py").read_text(), before)
+
+    def test_routes_with_another_shape_are_left_alone(self):
+        for text in ("def register(app): pass\n", "x = 1\n", "def register(\n",
+                     "def register(web):\n    pass\n"):
+            self.assertIsNone(connect_routes(text, "import x", "app.get()"), text)
+        self.assertEqual(
+            connect_routes("def register(app):\n  pass\n\n\ny = 1", "import x", "a\nb"),
+            "import x\ndef register(app):\n  pass\n  a\n  b\n\n\ny = 1\n",
+        )
+
+    def test_plural(self):
+        for name, plural in (("product", "products"), ("category", "categories"),
+                             ("box", "boxes"), ("day", "days"), ("news", "news")):
+            self.assertEqual(plural_of(name), plural)
 
     def test_new_never_replaces_files(self):
         self.project.mkdir()

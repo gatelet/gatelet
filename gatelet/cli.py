@@ -8,6 +8,7 @@ from pathlib import Path
 
 from . import system_env
 from .reload import run_with_reload
+from .scaffold import add
 from .server import free_port
 from .starter import FILES
 
@@ -60,6 +61,9 @@ def main(argv=None):
     new_command = commands.add_parser("new", help="create a project")
     new_command.add_argument("folder", help="folder name, or . for this folder")
 
+    add_command = commands.add_parser("add", help="create a model, view and controller")
+    add_command.add_argument("name", nargs="?", help="such as product")
+
     run_command = commands.add_parser("run", help="run the project in this folder")
     run_command.add_argument("--host")
     run_command.add_argument("--port", type=int)
@@ -71,5 +75,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "new":
         new(args.folder)
+    elif args.command == "add":
+        add(args.name or input("Name, such as product: "))
     else:
         run(args.host, args.port, reload=not args.no_reload)
