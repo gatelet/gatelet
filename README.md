@@ -1,6 +1,8 @@
 # Gatelet
 
-A small Python web framework. The core needs only Python 3.9 or newer, with no other packages.
+Gatelet is a small Python web framework with no dependencies. It checks the type of every URL value before your function runs, and includes Swagger API docs, login, WebSockets and SQLite. The core needs only Python 3.9 or newer.
+
+[Website](https://gatelet.github.io/) · [Guide](https://gatelet.github.io/docs.html) · [Compared with Flask, FastAPI and Bottle](https://gatelet.github.io/compare.html)
 
 > **Early version (0.6.x).** Good for learning, prototypes and internal tools. It has no middleware or request limits yet, so it is not ready for a public production site.
 

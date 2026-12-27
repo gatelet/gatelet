@@ -3,13 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gatelet web framework</title>
-<meta name="description" content="A small Python web framework whose core needs only Python.">
+<title>Gatelet: a small Python web framework with no dependencies</title>
+<meta name="description" content="Gatelet is a small Python web framework with no dependencies. It checks URL values by type and includes Swagger docs, login, WebSockets and SQLite.">
+<link rel="canonical" href="https://gatelet.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Gatelet">
+<meta property="og:title" content="Gatelet: a small Python web framework with no dependencies">
+<meta property="og:description" content="Gatelet is a small Python web framework with no dependencies. It checks URL values by type and includes Swagger docs, login, WebSockets and SQLite.">
+<meta property="og:url" content="https://gatelet.github.io/">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"WebSite","name":"Gatelet","alternateName":"Gatelet Python web framework","url":"https://gatelet.github.io/"},
+{"@type":"SoftwareSourceCode","name":"Gatelet","description":"A small Python web framework with no dependencies.","url":"https://gatelet.github.io/","codeRepository":"https://github.com/gatelet/gatelet","programmingLanguage":"Python","runtimePlatform":"Python 3.9 or newer","license":"https://opensource.org/license/mit","sameAs":["https://pypi.org/project/gatelet/","https://github.com/gatelet/gatelet"]}
+]}
+</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;600;700&family=JetBrains+Mono&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<nav><div class="in"><a class="logo" href="index.html">Gatelet</a><a href="docs.html">Guide</a><!--repo:<a href="{url}">GitHub</a>--></div></nav>
+<nav><div class="in"><a class="logo" href="./">Gatelet</a><a href="docs.html">Guide</a><a href="compare.html">Compare</a><!--repo:<a href="{url}">GitHub</a>--></div></nav>
 
 <style>
 .hero{background:#1b56a5;color:#fff}
@@ -124,7 +136,7 @@ if __name__ == "__main__":
 @media(max-width:720px){.now .in{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band now"><div class="in">
-<div><h2>Good for today</h2><p>Gatelet is an early version. It suits learning how a framework works, prototypes and internal tools.</p><p>Database and cloud drivers are optional, so you install only the ones you use.</p></div>
+<div><h2>Good for today</h2><p>Gatelet is an early version. It suits learning how a framework works, prototypes and internal tools.</p><p>Database and cloud drivers are optional, so you install only the ones you use.</p><p>See <a href="compare.html">how it compares with Flask, FastAPI and Bottle</a>.</p></div>
 <div><h2>Not built in yet</h2><ul><li>Nested JSON and file uploads</li><li>Middleware and CORS</li><li>Request limits</li><li>Static files and custom reply headers</li></ul><p style="margin-top:1em">For a public production site, wait for these.</p></div>
 </div></section>
 

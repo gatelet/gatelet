@@ -1,0 +1,11 @@
+# Gatelet
+
+> Gatelet is a small Python web framework with no dependencies. It checks URL values by type and includes Swagger docs, login, WebSockets and SQLite. Install it with `pip install gatelet`. It needs Python 3.9 or newer.
+
+It is an early version for learning, prototypes and internal tools, not for public production sites. It is not related to gatelet.dev, a permission tool for AI agents.
+
+## Docs
+
+- [Guide](https://gatelet.github.io/guide.md): install, routes, login, databases, settings and fixes
+- [Comparison](https://gatelet.github.io/compare.md): Gatelet, Flask, FastAPI and Bottle
+- [Source](https://github.com/gatelet/gatelet)
