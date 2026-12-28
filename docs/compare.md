@@ -12,7 +12,7 @@ Gatelet is an early version. For a public production site, choose one of the oth
 | | Gatelet | Flask | FastAPI | Bottle |
 |---|---|---|---|---|
 | Packages installed | 1 | 7 | 11 | 1 |
-| Size on disk | 0.09 MB | 2.2 MB | 10.0 MB | 0.4 MB |
+| Size on disk | 0.13 MB | 2.2 MB | 10.0 MB | 0.4 MB |
 | Wrong query value gets a 422 reply | Built in | You write it | Built in | You write it |
 | Swagger page at `/docs` | Built in | Extension | Built in | No |
 | WebSockets | Built in | Extension | Built in | Extension |
@@ -21,7 +21,7 @@ Gatelet is an early version. For a public production site, choose one of the oth
 | Middleware or request hooks | Not yet | Yes | Yes | Yes |
 | Ready for public production sites | Not yet | Yes | Yes | Yes |
 
-Sizes were measured on 27 December 2026 with Python 3.13 on Linux, using `pip install` and leaving out compiled `.pyc` files. Versions: Gatelet 0.6.1, Flask 3.1.3, FastAPI 0.168.5 and Bottle 0.13.5. Plain `fastapi` has no server. `fastapi[standard]`, which includes one, installed 59 packages and 57 MB.
+Sizes were measured on 27 December 2026, and on 28 December for Gatelet, with Python 3.13 on Linux, using `pip install` and leaving out compiled `.pyc` files. Versions: Gatelet 0.8.0, Flask 3.1.3, FastAPI 0.168.5 and Bottle 0.13.5. Plain `fastapi` has no server. `fastapi[standard]`, which includes one, installed 59 packages and 57 MB.
 
 ## The same API in Gatelet and Flask
 
@@ -65,7 +65,15 @@ Gatelet is a small, open-source Python web framework. It checks the type of ever
 
 ### Does Gatelet have any dependencies?
 
-No. `pip install gatelet` installs one package. Drivers for databases other than SQLite, cloud secrets and the Uvicorn server are optional extras.
+No. `pip install gatelet` installs one package. Drivers for databases other than SQLite, cloud secrets, AI providers and the Uvicorn server are optional extras.
+
+### Can Gatelet use Claude, OpenAI or LangChain?
+
+Yes. You write levels of prompts in `prompt.py`, and choose Claude, OpenAI, DeepSeek or another service in `.env`. LangChain and LangGraph are optional. See [AI orchestration](https://gatelet.github.io/ai.html).
+
+### Can Gatelet read and send email?
+
+Yes, with Gmail, Outlook, Resend and any mailbox that has IMAP and SMTP. It needs no extra packages. See [Mail](https://gatelet.github.io/mail.html).
 
 ### Is Gatelet ready for production?
 
@@ -73,4 +81,4 @@ Not for a public site. It has no middleware, CORS or request limits yet. It suit
 
 ### Is Gatelet the same as the Gatelet for AI agents?
 
-No. This Gatelet is a Python web framework, installed with `pip install gatelet`. The project at gatelet.dev is a separate tool that controls what AI agents can do in your email and calendar.
+No. This Gatelet is a Python web framework, installed with `pip install gatelet`. You build web apps with it, and they can also call AI models and use mail. The project at gatelet.dev is a separate tool that controls what AI agents can do in your email and calendar.

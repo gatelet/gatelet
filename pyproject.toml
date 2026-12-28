@@ -5,13 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gatelet"
 version = "0.8.0"
-description = "A small Python web framework with no dependencies: typed routes, Swagger docs, login, WebSockets and SQLite"
+description = "A small Python web framework with no dependencies: typed routes, Swagger docs, login, SQLite, AI prompt chains and mail"
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Naveenkumar" }]
-keywords = ["web framework", "microframework", "asgi", "rest api", "swagger", "openapi", "websocket", "async", "sqlite", "no dependencies"]
+keywords = ["web framework", "microframework", "asgi", "rest api", "swagger", "openapi", "websocket", "async", "sqlite", "no dependencies", "ai", "llm", "prompt chaining", "langchain", "email"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",

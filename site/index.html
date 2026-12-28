@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gatelet: a small Python web framework with no dependencies</title>
-<meta name="description" content="Gatelet is a small Python web framework with no dependencies. It checks URL values by type and includes Swagger docs, login, WebSockets and SQLite.">
+<meta name="description" content="Gatelet is a small Python web framework with no dependencies. It includes typed routes, Swagger docs, login, SQLite, AI prompt chains and mail.">
 <link rel="canonical" href="https://gatelet.github.io/">
 <meta name="google-site-verification" content="LU9Z79O4yqprfDW3Lyw9q4d11U69wvIbU1f1c28LHfY">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Gatelet">
 <meta property="og:title" content="Gatelet: a small Python web framework with no dependencies">
-<meta property="og:description" content="Gatelet is a small Python web framework with no dependencies. It checks URL values by type and includes Swagger docs, login, WebSockets and SQLite.">
+<meta property="og:description" content="Gatelet is a small Python web framework with no dependencies. It includes typed routes, Swagger docs, login, SQLite, AI prompt chains and mail.">
 <meta property="og:url" content="https://gatelet.github.io/">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
@@ -116,7 +116,7 @@ if __name__ == "__main__":
 <style>
 .does{background:#f4b42c;color:#14213a}
 .does dl{margin:28px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 44px}
-.does dt{font-weight:700;font-size:21px;line-height:1.2;margin-bottom:4px}.does dd{margin:0}
+.does dt{font-weight:700;font-size:21px;line-height:1.2;margin-bottom:4px}.does dd{margin:0}.does a{color:inherit}
 @media(max-width:820px){.does dl{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}}@media(max-width:520px){.does dl{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band does"><div class="in">
@@ -128,6 +128,8 @@ if __name__ == "__main__":
 <div><dt>HTML pages</dt><dd>Fill a template with values. Typed code is shown as text and never runs.</dd></div>
 <div><dt>Login</dt><dd>Passwords hashed with scrypt, and signed tokens. Add <code>login=True</code> to protect an API.</dd></div>
 <div><dt>Databases</dt><dd>One <code>connect()</code> for SQLite, PostgreSQL, MySQL, SQL Server, MongoDB and Redis.</dd></div>
+<div><dt>AI orchestration</dt><dd>Write levels of prompts in one file. Claude, OpenAI or DeepSeek answers. <a href="ai.html">Chain AI prompts</a></dd></div>
+<div><dt>Mail</dt><dd>Read and send with Gmail, Outlook or any IMAP mailbox. <a href="mail.html">Set up mail</a></dd></div>
 <div><dt>Settings and secrets</dt><dd>Read from <code>.env</code>, AWS Secrets Manager or Azure Key Vault.</dd></div>
 <div><dt>Daily logs</dt><dd>One file per day, switched on with one setting.</dd></div>
 </dl></div></section>
@@ -137,7 +139,7 @@ if __name__ == "__main__":
 @media(max-width:720px){.now .in{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band now"><div class="in">
-<div><h2>Good for today</h2><p>Gatelet is an early version. It suits learning how a framework works, prototypes and internal tools.</p><p>Database and cloud drivers are optional, so you install only the ones you use.</p><p>See <a href="compare.html">how it compares with Flask, FastAPI and Bottle</a>.</p></div>
+<div><h2>Good for today</h2><p>Gatelet is an early version. It suits learning how a framework works, prototypes and internal tools.</p><p>Database, cloud and AI packages are optional, so you install only the ones you use.</p><p>See <a href="compare.html">how it compares with Flask, FastAPI and Bottle</a>.</p></div>
 <div><h2>Not built in yet</h2><ul><li>Nested JSON and file uploads</li><li>Middleware and CORS</li><li>Request limits</li><li>Static files and custom reply headers</li></ul><p style="margin-top:1em">For a public production site, wait for these.</p></div>
 </div></section>
 

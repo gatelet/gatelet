@@ -61,8 +61,8 @@ Try `?times=abc` too. Gatelet replies with status 422 and `{"errors": {"times": 
 - HTML pages protected from XSS
 - One `connect()` for SQLite, PostgreSQL, MySQL, SQL Server, MongoDB and Redis
 - Settings from `.env`, AWS Secrets Manager or Azure Key Vault
-- AI orchestration: levels of prompts in `prompt.py`, answered by Claude, OpenAI or DeepSeek, also through LangChain or LangGraph
-- Read and send mail with Gmail, Outlook, Yahoo, iCloud, Zoho, Resend or any IMAP mailbox
+- AI orchestration: levels of prompts in `prompt.py`, answered by Claude, OpenAI or DeepSeek, also through LangChain or LangGraph ([how to](https://gatelet.github.io/ai.html))
+- Read and send mail with Gmail, Outlook, Yahoo, iCloud, Zoho, Resend or any IMAP mailbox ([how to](https://gatelet.github.io/mail.html))
 - One log file per day, switched on from `.env`
 
 ## Optional packages

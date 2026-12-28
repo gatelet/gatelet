@@ -41,7 +41,7 @@ python main.py                  # run the sample app
 1. The core uses only the Python standard library. Drivers stay optional.
 2. Keep the code short and easy to read.
 3. Every change comes with a test in `tests/`.
-4. Update `docs/guide.md` and `CHANGELOG.md` when behaviour changes.
+4. Update `docs/guide.md`, or `docs/ai.md` and `docs/mail.md`, and `CHANGELOG.md` when behaviour changes.
 
 ## Website
 

@@ -10,7 +10,7 @@ SITE = Path(__file__).parent
 OUT = SITE / "build"
 URL = "https://gatelet.github.io/"
 INDEXNOW_KEY = "c089efdf939e9e99db839d35019e2a6f"  # public: proves to Bing that we own the site
-PAGES = ["", "docs.html", "compare.html"]
+PAGES = ["", "docs.html", "ai.html", "mail.html", "compare.html"]
 
 
 def add_repo_link(html):
@@ -51,7 +51,7 @@ def write_crawler_files():
     )
     (OUT / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
     shutil.copy(SITE / "llms.txt", OUT / "llms.txt")
-    for name in ("guide.md", "compare.md"):
+    for name in ("guide.md", "ai.md", "mail.md", "compare.md"):
         shutil.copy(SITE.parent / "docs" / name, OUT / name)
 
 
@@ -65,6 +65,24 @@ def main():
         "Swagger docs, login, WebSockets, databases and settings.",
         heading="Gatelet guide",
         intro="From install to a running app, with every setting.",
+    )
+    build_page(
+        "ai.md",
+        "ai.html",
+        title="Chain AI prompts in Python with Claude, OpenAI or DeepSeek",
+        description="Write levels of prompts in one Python file and get an API for them. "
+        "Works with Claude, OpenAI, DeepSeek, Ollama, LangChain and LangGraph.",
+        heading="Chain AI prompts in Python",
+        intro="Write the prompts in one file. Choose Claude, OpenAI, DeepSeek or your own model.",
+    )
+    build_page(
+        "mail.md",
+        "mail.html",
+        title="Read and send email in Python: Gmail, Outlook and IMAP",
+        description="Read and send email from a Python app with Gmail, Outlook, Yahoo, "
+        "iCloud, Zoho, Resend or any IMAP mailbox. The settings for each one.",
+        heading="Read and send email in Python",
+        intro="The settings for Gmail, Outlook, Yahoo, iCloud, Zoho, Resend and other mail apps.",
     )
     build_page(
         "compare.md",
