@@ -19,7 +19,7 @@ from pathlib import Path
 from unittest import mock
 
 from gatelet import App, check_password, hash_password, load_env, make_token, render
-from gatelet import auth, cli, secrets
+from gatelet import ai, auth, cli, secrets
 from gatelet.db import connect, to_percent_style, url_from_env
 from gatelet.env import add_setting, read_text
 from gatelet.logs import DailyFileHandler
@@ -375,6 +375,8 @@ class CommandTests(unittest.TestCase):
         for file in (root / "gatelet").glob("*.py"):
             used |= set(re.findall(r'getenv\("([A-Z_]+)"', file.read_text(encoding="utf-8")))
         used |= {"AWS_SECRET_NAME", "AZURE_VAULT_URL"}
+        for provider, (key, *_) in ai.PROVIDERS.items():
+            used |= {key, f"{provider.upper()}_MODEL"}
         used -= {"GATELET_TIPS", "SECRETS"}  # internal, and an older style
         self.assertEqual(set(re.findall(r"^(?:# )?([A-Z_]+)=", example, re.MULTILINE)), used)
 

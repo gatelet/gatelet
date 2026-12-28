@@ -208,7 +208,7 @@ class App:
         if queries >= MANY_QUERIES:
             tip = f"ran {queries} database queries. Get the rows with one query, using JOIN or IN"
         elif ms >= SLOW_MS:
-            tip = f"took {ms:.0f}ms. Look for slow queries, large results or slow websites"
+            tip = f"took {ms:.0f}ms. Look for slow queries, large results, slow websites or AI"
         else:
             return
         if (method, path) not in self.tips_shown:

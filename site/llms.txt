@@ -6,6 +6,6 @@ It is an early version for learning, prototypes and internal tools, not for publ
 
 ## Docs
 
-- [Guide](https://gatelet.github.io/guide.md): install, routes, login, databases, settings and fixes
+- [Guide](https://gatelet.github.io/guide.md): install, routes, login, databases, AI orchestration, settings and fixes
 - [Comparison](https://gatelet.github.io/compare.md): Gatelet, Flask, FastAPI and Bottle
 - [Source](https://github.com/gatelet/gatelet)

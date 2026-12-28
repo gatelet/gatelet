@@ -13,7 +13,7 @@ WAITS = {  # calls that stop an async function, and with it every other request
     "time.sleep": "await asyncio.sleep()",
     "requests.get": "", "requests.post": "", "requests.put": "", "requests.delete": "",
     "requests.request": "", "urllib.request.urlopen": "", "urlopen": "", "open": "",
-    "subprocess.run": "", "hash_password": "", "check_password": "",
+    "subprocess.run": "", "hash_password": "", "ai.run": "", "check_password": "",
 }
 
 

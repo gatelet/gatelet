@@ -4,7 +4,7 @@ Gatelet is a small Python web framework with no dependencies. It checks the type
 
 [Website](https://gatelet.github.io/) · [Guide](https://gatelet.github.io/docs.html) · [Compared with Flask, FastAPI and Bottle](https://gatelet.github.io/compare.html)
 
-> **Early version (0.6.x).** Good for learning, prototypes and internal tools. It has no middleware or request limits yet, so it is not ready for a public production site.
+> **Early version (0.7.x).** Good for learning, prototypes and internal tools. It has no middleware or request limits yet, so it is not ready for a public production site.
 
 ## Install
 
@@ -61,6 +61,7 @@ Try `?times=abc` too. Gatelet replies with status 422 and `{"errors": {"times": 
 - HTML pages protected from XSS
 - One `connect()` for SQLite, PostgreSQL, MySQL, SQL Server, MongoDB and Redis
 - Settings from `.env`, AWS Secrets Manager or Azure Key Vault
+- AI orchestration: levels of prompts in `prompt.py`, answered by Claude, OpenAI or DeepSeek, also through LangChain or LangGraph
 - One log file per day, switched on from `.env`
 
 ## Optional packages
@@ -73,7 +74,7 @@ pip install "gatelet[mysql,redis,aws]"
 pip install "gatelet[all]"
 ```
 
-Available: `postgres`, `mysql`, `mssql`, `mongodb`, `redis`, `aws`, `azure`, `server`, `all`.
+Available: `postgres`, `mysql`, `mssql`, `mongodb`, `redis`, `aws`, `azure`, `claude`, `openai`, `deepseek`, `langchain`, `langgraph`, `server`, `all`.
 
 ## Not built in yet
 
@@ -81,7 +82,7 @@ Nested JSON, file uploads, middleware, CORS, static files, and custom status cod
 
 ## What has been tested
 
-The test suite covers routing, the built-in server, WebSockets, views, settings, logs and SQLite. PostgreSQL, MariaDB and Redis were checked by hand. SQL Server, MongoDB and real AWS or Azure accounts have not been tested.
+The test suite covers routing, the built-in server, WebSockets, views, settings, logs and SQLite. PostgreSQL, MariaDB and Redis were checked by hand. SQL Server, MongoDB and real AWS or Azure accounts have not been tested. The AI providers were tested with a local stand-in server, not with real accounts.
 
 ## Learn more
 

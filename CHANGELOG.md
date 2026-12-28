@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0
+
+- AI orchestration. `gatelet add ai` creates `prompt.py`, where you write levels
+  of prompts, and an API at `/ai/{name}`. A new level or a new orchestration in
+  that file works without other changes.
+- Choose Claude, OpenAI, DeepSeek or another service with an OpenAI-style API in
+  `.env`, or for each level. `AI_ENGINE` runs the levels directly, with LangChain
+  or with LangGraph. All of these are optional packages.
+
 ## 0.6.1
 
 - `gatelet run` adds a new `SECRET_KEY` to `.env` when your app uses login and

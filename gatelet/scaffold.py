@@ -1,9 +1,11 @@
-"""The "gatelet add" command: create a model, a view and a controller together."""
+"""The "gatelet add" command: create a model, a view and a controller, or add AI."""
 import ast
 import keyword
 import re
 import sys
 from pathlib import Path
+
+from .env import add_setting
 
 DATABASE = '''\
 """The database your models use. Set DATABASE_URL or DB_* in .env."""
@@ -94,6 +96,67 @@ def create(name: str):
 ''',
 }
 
+AI_FILES = {
+    "prompt.py": '''\
+"""Your AI prompts. Edit them, or add your own: nothing else needs to change.
+
+Each dict below is one orchestration, and its name is the name you call.
+Each entry in it is a level. Levels run from top to bottom, and each one reads the
+visitor's text and the answers of the levels above it. The last answer is the result.
+
+A level is a prompt, or a dict that also chooses who answers:
+
+    "check": {
+        "prompt": "Find mistakes.",
+        "provider": "openai",       # claude, openai or deepseek
+        "model": "gpt-6.2-sol",
+    },
+
+Without them, the level uses AI_PROVIDER from .env.
+A name that starts with _ is not an orchestration.
+"""
+
+assistant = {
+    "understand": "Say in one or two sentences what the person wants. Do not answer it yet.",
+    "answer": "Answer the request. Be correct, clear and short.",
+    "review": (
+        "Check the earlier answer for mistakes and missing parts. "
+        "Reply only with the final, corrected answer."
+    ),
+}
+
+summary = {
+    "summarize": "Summarize the text in at most three short sentences.",
+}
+''',
+    "app/controllers/ai_controller.py": '''\
+"""Runs the orchestrations in prompt.py."""
+from gatelet import ai
+
+
+def index():
+    """List the orchestrations and their levels."""
+    try:
+        return {name: list(levels) for name, levels in ai.orchestrations().items()}
+    except ai.AIError as error:
+        return {"error": str(error)}
+
+
+def run(name: str, text: str):
+    """Run one orchestration on the text."""
+    try:
+        return ai.run(name, text)
+    except ai.AIError as error:
+        return {"error": str(error)}
+''',
+}
+AI_IMPORT = "from app.controllers import ai_controller"
+AI_ROUTES = '''\
+app.get("/ai")(ai_controller.index)
+# Each call costs money. Add login=True before others can open the app:
+# app.post("/ai/{name}", login=True)
+app.post("/ai/{name}")(ai_controller.run)'''
+
 IMPORT = "from app.controllers import NAME_controller"
 ROUTES = '''\
 app.get("/PLURAL")(NAME_controller.show)
@@ -135,23 +198,15 @@ def connect_routes(text, import_line, routes):
     return None
 
 
-def add(name):
-    """Create the files. Never replaces a file that exists."""
-    name = name.strip().lower().replace("-", "_").replace(" ", "_")
-    if not re.fullmatch("[a-z][a-z0-9_]*", name) or keyword.iskeyword(name):
-        sys.exit("Use letters, numbers and _ in the name, such as: gatelet add product")
+def write_files(files, import_line, routes):
+    """Write new files and connect them in routes.py. Stops if a file exists."""
     routes_file = Path("app/routes.py")
     if not routes_file.is_file():
         sys.exit("There is no app/routes.py here. Go to your project folder first.")
-
-    def fill(text):
-        return text.replace("NAME", name).replace("PLURAL", plural_of(name))
-
-    files = {fill(path): fill(text) for path, text in FILES.items()}
     existing = [path for path in files if Path(path).exists()]
     if existing:
         sys.exit(f"Nothing was created. These files already exist: {', '.join(existing)}")
-    if not Path("app/database.py").exists():
+    if "app.database" in "".join(files.values()) and not Path("app/database.py").exists():
         files = {"app/database.py": DATABASE, **files}
 
     for path, text in files.items():
@@ -160,10 +215,40 @@ def add(name):
         print(f"Created {path}")
 
     old = routes_file.read_text(encoding="utf-8-sig")
-    new = connect_routes(old, fill(IMPORT), fill(ROUTES))
+    new = connect_routes(old, import_line, routes)
     if new:
         routes_file.write_text(new, encoding="utf-8")
         print("Changed app/routes.py")
     else:
-        print(f"\nAdd these lines to app/routes.py yourself:\n\n{fill(IMPORT)}\n{fill(ROUTES)}")
+        print(f"\nAdd these lines to app/routes.py yourself:\n\n{import_line}\n{routes}")
+
+
+def add_ai():
+    """Create prompt.py and its API. Keeps a prompt.py that you already wrote."""
+    files = {path: text for path, text in AI_FILES.items()
+             if path != "prompt.py" or not Path(path).exists()}
+    write_files(files, AI_IMPORT, AI_ROUTES)
+    for name, value in (("AI_PROVIDER", "claude"), ("AI_ENGINE", "gatelet"),
+                        ("ANTHROPIC_API_KEY", ""), ("OPENAI_API_KEY", ""),
+                        ("DEEPSEEK_API_KEY", "")):
+        add_setting(name, value)
+    print("Changed .env\n\nNext:\n"
+          '  pip install "gatelet[claude]"   (or openai, deepseek, langchain, langgraph)\n'
+          "  Put your API key in .env, and edit your prompts in prompt.py\n"
+          "  gatelet run, then try POST /ai/{name} in /docs")
+
+
+def add(name):
+    """Create the files. Never replaces a file that exists."""
+    name = name.strip().lower().replace("-", "_").replace(" ", "_")
+    if name == "ai":
+        return add_ai()
+    if not re.fullmatch("[a-z][a-z0-9_]*", name) or keyword.iskeyword(name):
+        sys.exit("Use letters, numbers and _ in the name, such as: gatelet add product")
+
+    def fill(text):
+        return text.replace("NAME", name).replace("PLURAL", plural_of(name))
+
+    files = {fill(path): fill(text) for path, text in FILES.items()}
+    write_files(files, fill(IMPORT), fill(ROUTES))
     print(f"\nOpen /{plural_of(name)} for the page, or /docs for the APIs.")

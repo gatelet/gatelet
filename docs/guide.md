@@ -6,7 +6,7 @@ You need Python 3.9 or newer.
 pip install gatelet
 ```
 
-The core installs no other packages. Add a driver only when you need it, for example `pip install "gatelet[postgres]"`. The names are `postgres`, `mysql`, `mssql`, `mongodb`, `redis`, `aws`, `azure`, `server` and `all`.
+The core installs no other packages. Add a driver only when you need it, for example `pip install "gatelet[postgres]"`. The names are `postgres`, `mysql`, `mssql`, `mongodb`, `redis`, `aws`, `azure`, `claude`, `openai`, `deepseek`, `langchain`, `langgraph`, `server` and `all`.
 
 ## Start a project
 
@@ -283,6 +283,95 @@ Inside `async def`, use `await asyncio.to_thread(db.all, sql)`. For MongoDB and 
 
 To take the connection from your settings instead, use `connect(url_from_env("sqlite:///app.db"))`, with `url_from_env` from `gatelet.db`.
 
+## AI orchestration
+
+An orchestration answers in levels. For example, the first level works out what the person wants, the second answers, and the third checks the answer. You write the levels in `prompt.py`, and Gatelet runs them.
+
+```bash
+gatelet add ai
+pip install "gatelet[claude]"
+```
+
+This creates `prompt.py` in your project folder and an API in `app/controllers/ai_controller.py`, and adds the settings to `.env`. Put your key there:
+
+```ini
+AI_PROVIDER=claude
+ANTHROPIC_API_KEY=your-key
+```
+
+Run `gatelet run`, open `/docs` and try `POST /ai/{name}` with `assistant` as the name.
+
+### Your prompts
+
+Each dict in `prompt.py` is one orchestration, and each entry in it is a level:
+
+```python
+support = {
+    "understand": "Say in one sentence what the customer needs.",
+    "answer": "Write a friendly answer.",
+    "check": {
+        "prompt": "Correct any mistakes. Reply only with the final answer.",
+        "provider": "openai",
+    },
+}
+```
+
+- To add a level, add an entry. To add an orchestration, add a dict. `support` above is at once available at `/ai/support`.
+- Levels run from top to bottom. Each one reads the visitor's text and the answers of the levels above it. The last answer is the result.
+- A level is a prompt, or a dict with `prompt` and, if you want, `provider` and `model`.
+- A dict whose name starts with `_` is not an orchestration.
+- `GET /ai` lists your orchestrations and their levels.
+
+To use one in your own code:
+
+```python
+from gatelet import ai
+
+reply = ai.run("support", "My order is late")
+reply["answer"]                  # the last answer
+reply["levels"]["understand"]    # the answer of one level
+```
+
+`ai.run()` raises `ai.AIError` when something in `.env` or `prompt.py` is wrong, or when a provider does not answer. Call it from a normal `def`. In `async def`, use `await asyncio.to_thread(ai.run, name, text)`.
+
+### Providers
+
+| `AI_PROVIDER` | Key | Model, unless you set another | Install |
+|---|---|---|---|
+| `claude` | `ANTHROPIC_API_KEY` | `claude-opus-5-6`, or `CLAUDE_MODEL` | `gatelet[claude]` |
+| `openai` | `OPENAI_API_KEY` | `gpt-6.2-sol`, or `OPENAI_MODEL` | `gatelet[openai]` |
+| `deepseek` | `DEEPSEEK_API_KEY` | `deepseek-flash`, or `DEEPSEEK_MODEL` | `gatelet[deepseek]` |
+
+You can use several in one app: put each key in `.env`, and choose the provider in each level. Model names change, so check your provider's list.
+
+Any other service with an OpenAI-style API works too. Choose a name and set its address and model. This one runs on your own computer with Ollama:
+
+```ini
+AI_PROVIDER=ollama
+OLLAMA_BASE_URL=http://localhost:11434/v1
+OLLAMA_MODEL=your-model
+```
+
+Add `OLLAMA_API_KEY` if the service needs a key. Install `gatelet[openai]` for these.
+
+### LangChain and LangGraph
+
+`AI_ENGINE` chooses what runs the levels. Your prompts stay the same.
+
+| `AI_ENGINE` | What it does | Install |
+|---|---|---|
+| `gatelet` (default) | Calls the provider's own package | see above |
+| `langchain` | Calls the provider through LangChain | `gatelet[langchain]` |
+| `langgraph` | Makes a LangGraph graph with one node for each level, and calls through LangChain | `gatelet[langgraph]` |
+
+### Good to know
+
+- **Each level is one paid call.** Before other people can open your app, use `app.post("/ai/{name}", login=True)` in `app/routes.py`. Otherwise anyone can spend your credit.
+- The visitor's text is sent to the provider you choose. It is kept apart from your prompts, but a visitor can still try to talk the AI out of them, so do not put secrets in a prompt or trust an answer without a check.
+- `AI_MAX_TOKENS` limits the length of each answer, and `AI_TIMEOUT` is the longest wait in seconds.
+- Claude can decline a request for safety. With the `gatelet` engine, Claude then lets another Claude model try. `claude-opus-5-6` also needs an account that allows Anthropic to keep data for 30 days; otherwise set `CLAUDE_MODEL=claude-opus-5-5`.
+- Not built in yet: streaming, chat history, tools, and levels that run at the same time.
+
 ## Settings
 
 Gatelet reads a `.env` file from the folder you run it in. Read any value with `os.getenv("NAME")`. System variables win over cloud secrets, and cloud secrets win over `.env`.
@@ -299,8 +388,12 @@ Gatelet reads a `.env` file from the folder you run it in. Read any value with `
 | `DB_HOST`, `DB_PORT` | `localhost`, the usual port | Where the database is |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | none | Database name and login |
 | `DB_OPTIONS` | none | Added to the URL, such as `sslmode=require` |
+| `AI_PROVIDER` | `claude` | Who answers: `claude`, `openai`, `deepseek` or your own name |
+| `AI_ENGINE` | `gatelet` | `gatelet`, `langchain` or `langgraph` |
+| `AI_MAX_TOKENS` | `16000` | Longest answer of one level |
+| `AI_TIMEOUT` | `300` | Seconds to wait for one level |
 
-The database settings are used when you call `url_from_env()`.
+The keys and models of the AI providers are in the AI orchestration section. The database settings are used when you call `url_from_env()`.
 
 `.env.example` lists every setting. Put it in Git so other people know what to fill in, but never put real passwords in it. Keep `.env` itself out of Git. For a project made before 0.6.1, run `gatelet env` to create the example file.
 

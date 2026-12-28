@@ -81,8 +81,8 @@ def main(argv=None):
     new_command = commands.add_parser("new", help="create a project")
     new_command.add_argument("folder", help="folder name, or . for this folder")
 
-    add_command = commands.add_parser("add", help="create a model, view and controller")
-    add_command.add_argument("name", nargs="?", help="such as product")
+    add_command = commands.add_parser("add", help="create a model, view and controller, or add AI")
+    add_command.add_argument("name", nargs="?", help="such as product, or ai")
 
     commands.add_parser("env", help="create .env.example, a list of all settings")
 

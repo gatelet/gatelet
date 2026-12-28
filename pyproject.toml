@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gatelet"
-version = "0.6.1"
+version = "0.7.0"
 description = "A small Python web framework with no dependencies: typed routes, Swagger docs, login, WebSockets and SQLite"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -41,8 +41,13 @@ mongodb = ["pymongo"]
 redis = ["redis"]
 aws = ["boto3"]
 azure = ["azure-identity", "azure-keyvault-secrets"]
+claude = ["anthropic"]
+openai = ["openai"]
+deepseek = ["openai"]            # DeepSeek uses the same API style
+langchain = ["langchain", "langchain-anthropic", "langchain-openai", "langchain-deepseek"]
+langgraph = ["langgraph", "gatelet[langchain]"]
 server = ["uvicorn[standard]"]   # for production
-all = ["gatelet[postgres,mysql,mssql,mongodb,redis,aws,azure,server]"]
+all = ["gatelet[postgres,mysql,mssql,mongodb,redis,aws,azure,claude,openai,langgraph,server]"]
 
 [tool.setuptools]
 packages = ["gatelet"]
