@@ -27,6 +27,7 @@ python main.py                  # run the sample app
 | `gatelet/views.py` | HTML pages |
 | `gatelet/openapi.py` | Swagger page and OpenAPI file |
 | `gatelet/ai.py` | AI orchestration: reads `prompt.py` and asks the providers |
+| `gatelet/mail.py` | Reads and sends mail |
 | `gatelet/scaffold.py` | The `gatelet add` command |
 | `gatelet/auth.py` | Password hashes and login tokens |
 | `gatelet/body.py` | JSON and form values |

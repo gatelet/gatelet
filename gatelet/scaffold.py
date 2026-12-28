@@ -1,4 +1,4 @@
-"""The "gatelet add" command: create a model, a view and a controller, or add AI."""
+"""The "gatelet add" command: create a model, a view and a controller, or add AI or mail."""
 import ast
 import keyword
 import re
@@ -157,6 +157,35 @@ app.get("/ai")(ai_controller.index)
 # app.post("/ai/{name}", login=True)
 app.post("/ai/{name}")(ai_controller.run)'''
 
+MAIL_FILES = {
+    "app/controllers/mail_controller.py": '''\
+"""Reads and sends mail with the account in .env."""
+from gatelet import mail
+
+
+def index(count: int = 10, unread: bool = False):
+    """The newest mail in the inbox."""
+    try:
+        return {"messages": mail.read(count, unread)}
+    except mail.MailError as error:
+        return {"error": str(error)}
+
+
+def send(to: str, subject: str, text: str):
+    """Send one message."""
+    try:
+        mail.send(to, subject, text)
+    except mail.MailError as error:
+        return {"error": str(error)}
+    return {"sent": to}
+''',
+}
+MAIL_IMPORT = "from app.controllers import mail_controller"
+MAIL_ROUTES = '''\
+# Keep login=True: without it, anyone who opens the app can read your mail and send as you.
+app.get("/mail", login=True)(mail_controller.index)
+app.post("/mail", login=True)(mail_controller.send)'''
+
 IMPORT = "from app.controllers import NAME_controller"
 ROUTES = '''\
 app.get("/PLURAL")(NAME_controller.show)
@@ -238,11 +267,25 @@ def add_ai():
           "  gatelet run, then try POST /ai/{name} in /docs")
 
 
+def add_mail():
+    """Create the mail API, for signed-in users only."""
+    write_files(MAIL_FILES, MAIL_IMPORT, MAIL_ROUTES)
+    for name, value in (("MAIL_PROVIDER", "gmail"), ("MAIL_ADDRESS", ""), ("MAIL_PASSWORD", ""),
+                        ("OUTLOOK_CLIENT_ID", ""), ("RESEND_API_KEY", "")):
+        add_setting(name, value)
+    print("Changed .env\n\nNext:\n"
+          "  Choose your mail app in .env, and fill in its settings. The guide lists them all\n"
+          "  gatelet mail                    shows your newest mail\n"
+          "  gatelet mail --to you@mail.com  sends a test message")
+
+
 def add(name):
     """Create the files. Never replaces a file that exists."""
     name = name.strip().lower().replace("-", "_").replace(" ", "_")
     if name == "ai":
         return add_ai()
+    if name == "mail":
+        return add_mail()
     if not re.fullmatch("[a-z][a-z0-9_]*", name) or keyword.iskeyword(name):
         sys.exit("Use letters, numbers and _ in the name, such as: gatelet add product")
 

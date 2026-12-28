@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0
+
+- Mail. `mail.read()` gets the newest mail and `mail.send()` sends one, with
+  Gmail, Outlook, Yahoo, iCloud, Zoho, Resend or any mailbox with IMAP and SMTP.
+  SendGrid, Mailgun and Brevo can send. It needs no extra packages.
+- `gatelet add mail` creates an API for signed-in users, and `gatelet mail`
+  tries your settings.
+
 ## 0.7.0
 
 - AI orchestration. `gatelet add ai` creates `prompt.py`, where you write levels

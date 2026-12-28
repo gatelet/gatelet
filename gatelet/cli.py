@@ -14,6 +14,39 @@ from .starter import FILES
 from .tips import show_tips
 
 
+def mail(to=None, login=False):
+    """Try the mail settings in .env: show the newest mail, or send a test message."""
+    from . import mail as box  # loaded only for this command
+    try:
+        outlook = box.provider() == "outlook"
+        if login and not outlook:
+            sys.exit("--login is only for Outlook. Other accounts use the keys in .env")
+        if outlook and (login or not Path(box.TOKEN_FILE).is_file()):
+            ignore(box.TOKEN_FILE)
+            box.outlook_sign_in(lambda text: print(text, flush=True))
+            print("Signed in to Outlook")
+        if to:
+            box.send(to, "Test from Gatelet", "Your mail settings work.")
+            return print(f"Sent a test message to {to}")
+        messages = box.read(5)
+    except box.MailError as error:
+        sys.exit(str(error))
+    for message in messages:
+        line = f"{message['date'][:16]}  {message['from']}  {message['subject']}"
+        print("".join(letter if letter.isprintable() else " " for letter in line))
+    if not messages:
+        print("The inbox is empty")
+
+
+def ignore(name):
+    """Keep a private file out of Git."""
+    file = Path(".gitignore")
+    text = file.read_text(encoding="utf-8-sig") if file.is_file() else ""
+    if name not in text.splitlines():
+        end = "" if not text or text.endswith("\n") else "\n"
+        file.write_text(f"{text}{end}{name}\n", encoding="utf-8")
+
+
 def new(folder):
     """Write the starter files. Never replaces a file that exists."""
     root = Path(folder)
@@ -81,10 +114,16 @@ def main(argv=None):
     new_command = commands.add_parser("new", help="create a project")
     new_command.add_argument("folder", help="folder name, or . for this folder")
 
-    add_command = commands.add_parser("add", help="create a model, view and controller, or add AI")
-    add_command.add_argument("name", nargs="?", help="such as product, or ai")
+    add_command = commands.add_parser(
+        "add", help="create a model, view and controller, or add AI or mail"
+    )
+    add_command.add_argument("name", nargs="?", help="such as product, ai or mail")
 
     commands.add_parser("env", help="create .env.example, a list of all settings")
+
+    mail_command = commands.add_parser("mail", help="try the mail settings in .env")
+    mail_command.add_argument("--to", help="send a test message to this address")
+    mail_command.add_argument("--login", action="store_true", help="sign in to Outlook again")
 
     commands.add_parser("check", help="show how to make your code faster")
 
@@ -103,6 +142,8 @@ def main(argv=None):
         add(args.name or input("Name, such as product: "))
     elif args.command == "env":
         env()
+    elif args.command == "mail":
+        mail(args.to, args.login)
     elif args.command == "check":
         check()
     else:
